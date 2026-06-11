@@ -1,0 +1,5 @@
+controller,material,goal,initial_memory,final_visible,final_memory,final_abs_error,memory_abs_error,max_abs_visible_error,total_action,probe_used,write_actions
+geometry_only,rope_like,0.45,-0.45,0.32623,0.322675,0.12377,0.127325,0.45,5.334713,0,0
+memory_state,rope_like,0.45,-0.45,0.410894,0.415601,0.039106,0.034399,0.638852,6.713171,1,10
+geometry_only,rope_like,0.45,0.45,0.429171,0.42631,0.020829,0.02369,0.45,5.010803,0,0
+memory_state,rope_like,0.45,0.45,0.426132,0.42631,0.023868,0.02369,0.264202,4.808633,1,10

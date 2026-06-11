@@ -1,0 +1,43 @@
+{
+  "generated_utc": "2026-06-11T10:08:12Z",
+  "matrix_entries": 1300,
+  "serious_skim": 300,
+  "deep_read": 225,
+  "hostile_set": 100,
+  "chosen_thesis": "Material memory should be a controlled state variable for deformable-object manipulation.",
+  "top_hostile_titles": [
+    "Modeling inelastic deformation",
+    "Physical properties of the liver for needle insertion control",
+    "Keypoint-Based Planar Bimanual Shaping of Deformable Linear Objects Under Environmental Constraints With Hierarchical Action Framework",
+    "Review of soft fluidic actuators: classification and materials modeling analysis",
+    "Embedded real-time objects hardness classification for robotic grippers",
+    "Hyperelastic modelling of arterial layers with distributed collagen fibre orientations",
+    "State of the Art and Future Opportunities in MRI-Guided Robot-Assisted Surgery and Interventions",
+    "Learning-Based MPC With Safety Filter for Constrained Deformable Linear Object Manipulation",
+    "Optimal Cosserat-based deformation control for robotic manipulation of linear objects",
+    "Path planning for deformable linear objects",
+    "Robotic Manipulation of Sperm as a Deformable Linear Object",
+    "Electronic Skin: Recent Progress and Future Prospects for SkinAttachable Devices for Health Monitoring, Robotics, and Prosthetics",
+    "3D printing using concrete extrusion: A roadmap for research",
+    "Elastically deformable models",
+    "Hydraulic hydrogel actuators and robots optically and sonically camouflaged in water",
+    "Asymmetric elastoplasticity of stacked graphene assembly actualizes programmable untethered soft robotics",
+    "Manipulating deformable objects by interleaving prediction, planning, and control",
+    "Dynamic Modeling and Control of Deformable Linear Objects for Single-Arm and Dual-Arm Robot Manipulations",
+    "Spins in few-electron quantum dots",
+    "Simulation of object and human skin formations in a grasping task"
+  ],
+  "cluster_counts": {
+    "rope/cable/DLO": 158,
+    "surgical/tissue": 84,
+    "tactile/perception": 286,
+    "learning/latent dynamics": 320,
+    "soft solid/food": 30,
+    "visual/shape servoing": 66,
+    "model-based/planning": 77,
+    "simulation/sim-to-real": 110,
+    "cloth/garment": 59,
+    "general robotics/control": 98,
+    "memory/hysteresis/material": 12
+  }
+}

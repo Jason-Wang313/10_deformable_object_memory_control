@@ -1,0 +1,144 @@
+{
+  "controllers": {
+    "geometry_only": {
+      "n": 2400,
+      "mean_final_abs_error": 0.14627,
+      "median_final_abs_error": 0.14095,
+      "p90_final_abs_error": 0.24265,
+      "mean_memory_abs_error": 0.14765,
+      "mean_max_visible_error": 0.32234,
+      "mean_total_action": 5.00871
+    },
+    "memory_state": {
+      "n": 2400,
+      "mean_final_abs_error": 0.03781,
+      "median_final_abs_error": 0.03522,
+      "p90_final_abs_error": 0.0674,
+      "mean_memory_abs_error": 0.04095,
+      "mean_max_visible_error": 0.41068,
+      "mean_total_action": 6.59687
+    }
+  },
+  "by_material": {
+    "cloth_like": {
+      "geometry_only": {
+        "n": 800,
+        "mean_final_abs_error": 0.14239,
+        "median_final_abs_error": 0.1477,
+        "p90_final_abs_error": 0.16789,
+        "mean_memory_abs_error": 0.14384,
+        "mean_max_visible_error": 0.3217,
+        "mean_total_action": 4.96917
+      },
+      "memory_state": {
+        "n": 800,
+        "mean_final_abs_error": 0.03179,
+        "median_final_abs_error": 0.03415,
+        "p90_final_abs_error": 0.04761,
+        "mean_memory_abs_error": 0.03458,
+        "mean_max_visible_error": 0.39701,
+        "mean_total_action": 6.26231
+      }
+    },
+    "rope_like": {
+      "geometry_only": {
+        "n": 800,
+        "mean_final_abs_error": 0.09105,
+        "median_final_abs_error": 0.09356,
+        "p90_final_abs_error": 0.10232,
+        "mean_memory_abs_error": 0.09303,
+        "mean_max_visible_error": 0.3223,
+        "mean_total_action": 5.01309
+      },
+      "memory_state": {
+        "n": 800,
+        "mean_final_abs_error": 0.02964,
+        "median_final_abs_error": 0.03197,
+        "p90_final_abs_error": 0.03972,
+        "mean_memory_abs_error": 0.0314,
+        "mean_max_visible_error": 0.35278,
+        "mean_total_action": 5.66215
+      }
+    },
+    "soft_solid_like": {
+      "geometry_only": {
+        "n": 800,
+        "mean_final_abs_error": 0.20537,
+        "median_final_abs_error": 0.21921,
+        "p90_final_abs_error": 0.27378,
+        "mean_memory_abs_error": 0.20609,
+        "mean_max_visible_error": 0.32302,
+        "mean_total_action": 5.04386
+      },
+      "memory_state": {
+        "n": 800,
+        "mean_final_abs_error": 0.05199,
+        "median_final_abs_error": 0.05306,
+        "p90_final_abs_error": 0.08595,
+        "mean_memory_abs_error": 0.05688,
+        "mean_max_visible_error": 0.48226,
+        "mean_total_action": 7.86615
+      }
+    }
+  },
+  "n_rows": 4800,
+  "relative_error_reduction": 0.7415,
+  "ambiguity_counterexample": [
+    {
+      "controller": "geometry_only",
+      "material": "rope_like",
+      "goal": 0.45,
+      "initial_memory": -0.45,
+      "final_visible": 0.32623,
+      "final_memory": 0.322675,
+      "final_abs_error": 0.12377,
+      "memory_abs_error": 0.127325,
+      "max_abs_visible_error": 0.45,
+      "total_action": 5.334713,
+      "probe_used": 0,
+      "write_actions": 0
+    },
+    {
+      "controller": "memory_state",
+      "material": "rope_like",
+      "goal": 0.45,
+      "initial_memory": -0.45,
+      "final_visible": 0.410894,
+      "final_memory": 0.415601,
+      "final_abs_error": 0.039106,
+      "memory_abs_error": 0.034399,
+      "max_abs_visible_error": 0.638852,
+      "total_action": 6.713171,
+      "probe_used": 1,
+      "write_actions": 10
+    },
+    {
+      "controller": "geometry_only",
+      "material": "rope_like",
+      "goal": 0.45,
+      "initial_memory": 0.45,
+      "final_visible": 0.429171,
+      "final_memory": 0.42631,
+      "final_abs_error": 0.020829,
+      "memory_abs_error": 0.02369,
+      "max_abs_visible_error": 0.45,
+      "total_action": 5.010803,
+      "probe_used": 0,
+      "write_actions": 0
+    },
+    {
+      "controller": "memory_state",
+      "material": "rope_like",
+      "goal": 0.45,
+      "initial_memory": 0.45,
+      "final_visible": 0.426132,
+      "final_memory": 0.42631,
+      "final_abs_error": 0.023868,
+      "memory_abs_error": 0.02369,
+      "max_abs_visible_error": 0.264202,
+      "total_action": 4.808633,
+      "probe_used": 1,
+      "write_actions": 10
+    }
+  ]
+}
