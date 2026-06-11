@@ -1,0 +1,145 @@
+\documentclass{article}
+\usepackage{iclr2026_conference,times}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{url}
+
+\title{Material Memory as a State Variable for Deformable Object Control}
+
+\author{Anonymous Authors\\
+Anonymous Institution\\
+\texttt{anonymous@example.com}}
+
+\newcommand{\state}{s}
+\newcommand{\mem}{m}
+\newcommand{\geom}{x}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Robotic manipulation of cloth, rope, tissue, and soft objects is usually closed around visible geometry: keypoints, contours, meshes, graph states, or tactile contact estimates. This paper argues that geometry is often the wrong state. Many deformable objects retain strain, bend, wrinkle, creep, or plastic bias after contact; this \emph{material memory} changes the effect of the next action even when the visible shape is identical. We formulate Memory-Augmented Deformable Control (MADC), in which a low-dimensional retained-memory coordinate is estimated from action-conditioned relaxation and controlled alongside visible shape. A simple theorem shows that geometry-only feedback is non-Markov in a hysteretic object model. In a runnable toy simulator spanning cloth-like, rope-like, and soft-solid-like parameters, MADC reduces mean final relaxed-shape error from 0.14627 to 0.03781 (0.7415 relative reduction) compared with geometry-only feedback. The evidence is intentionally modest: it isolates a mechanism and a failure mode rather than claiming hardware performance.
+\end{abstract}
+
+\section{Introduction}
+
+Deformable-object manipulation has made progress by improving state representations, visual feedback, tactile sensing, simulators, and learning systems. Cloth and garment manipulation studies high-dimensional fabric state \citep{rw0422024standardizat,rw0432020functional,rw0442019easytoimplem,rw0452023versatile}; deformable linear object work models rope, cable, thread, and wire geometry \citep{rw0012022keypoint,rw0022022robotic,rw0052020manipulating,rw0062020twister}; learned and latent dynamics methods predict deformation from data \citep{rw0072023embedded,rw0122022offline,rw0132024learning,rw0192020modeling}; simulators and differentiable models bring physical structure \citep{rw0282023inverse,rw0592022magnetic,rw0602024robot,rw0612023real}; tactile work adds contact-state information \citep{rw0042021review,rw0162022sensory,rw0202024manifoundati}. Across these families, the dominant control state is still geometric: where is the object, what shape is it in, and how should the robot reduce shape error?
+
+The seed of this paper is a physical nuisance that becomes a state variable. A rope bent for several minutes, a garment stretched through a failed grasp, a tissue patch compressed by a tool, or a soft object crept under load may show the same visible geometry as a fresh object while responding differently to the same action. Treating this history as process noise makes the closed-loop problem harder than it needs to be. Treating it as reset noise hides it from the task. We instead ask: what if retained material memory is a controlled state component?
+
+The contribution is not a larger model, a new benchmark, uncertainty wrapper, verifier, LLM planner, or reinforcement-learning result. The contribution is a change in the central mechanism:
+\begin{enumerate}
+\item We define deformable manipulation state as $(\geom,\mem)$, where $\geom$ is visible geometry and $\mem$ is retained material memory such as rest-shape bias, strain history, or hysteretic branch.
+\item We prove a minimal non-Markov counterexample: any geometry-only policy must choose the same action for two states with identical $\geom$, even when the correct actions differ because $\mem$ differs.
+\item We implement MADC, a controller that estimates memory from a release/relaxation probe and spends bounded actions to write or erase memory before final shape release.
+\item We release a reproducible simulator and an adversarial literature audit that marks what the paper does and does not support.
+\end{enumerate}
+
+\section{Related Work And Novelty Boundary}
+
+\paragraph{Geometry-centric deformable manipulation.}
+Visual and shape-servoing methods close the loop on contours, keypoints, meshes, or learned shape features \citep{rw0262017visual,rw0672024deformernet,rw0682017fourier}. Model-based controllers and planners use geometric dynamics models, trajectory optimization, or predictive control \citep{rw0272021learning,rw0552024model,rw0562023dual}. These methods are essential prior art, but their natural failure mode is state aliasing: two objects with the same observed geometry may have different retained strain and therefore different response to the next manipulation.
+
+\paragraph{Learning and simulation.}
+Data-driven methods can use recurrent states or graph dynamics to predict deformation \citep{rw0072023embedded,rw0122022offline,rw0132024learning,rw0192020modeling}, while FEM, differentiable simulation, and sim-to-real systems encode physical deformation \citep{rw0282023inverse,rw0592022magnetic,rw0602024robot,rw0612023real}. These lines make latent or physical modeling less novel. The narrower boundary here is controllability: MADC does not merely predict a latent state; it chooses actions whose purpose is to change the retained material state before release.
+
+\paragraph{Hysteresis, viscoelasticity, and soft robotics.}
+Robotics has a substantial literature on hysteresis and viscoelastic control \citep{rw0291988modeling,rw0372020asymmetric,rw0522021learning,rw0532020review,rw0542022solidliquid}. That work is the closest hostile prior. The novelty claim must therefore be modest: object material memory is promoted to a task-level manipulation state that changes reachable outcomes for external deformable objects. We do not claim first use of hysteresis models, first treatment of viscoelasticity, or a complete constitutive theory.
+
+\section{Problem Formulation}
+
+Let $\geom_t \in \mathbb{R}^d$ denote observed geometry and $\mem_t \in \mathbb{R}^k$ denote retained material memory. A robot action $u_t$ changes both:
+\begin{equation}
+    \geom_{t+1} = f_\theta(\geom_t,\mem_t,u_t), \qquad
+    \mem_{t+1} = g_\theta(\geom_t,\mem_t,u_t).
+\end{equation}
+The task loss after release is $L(\geom_T,\mem_T; y^\star)$, where the released shape can depend on memory even when contact-held geometry appears correct. A geometry-only controller assumes a policy $u_t=\pi(\geom_t,y^\star)$. MADC instead uses $u_t=\pi(\geom_t,\hat{\mem}_t,y^\star)$ and includes actions selected primarily for their effect on $\mem$.
+
+\paragraph{Memory observability.}
+The toy implementation estimates $\mem$ from action-conditioned relaxation. If a small release probe maps $\geom_t$ to $\geom'_t = \geom_t + \rho(\mem_t-\geom_t)$ with known $\rho>0$, then $\hat{\mem}_t = \geom_t + (\geom'_t-\geom_t)/\rho$. This is not proposed as a universal estimator; it is a minimal intervention showing that material memory can be tested rather than guessed.
+
+\section{A Minimal Non-Markov Counterexample}
+
+\textbf{Proposition 1.} Consider a one-dimensional deformable object with visible geometry $\geom_t$, retained memory $\mem_t$, and action $u_t$. Suppose the next held geometry includes a memory bias,
+\begin{equation}
+    \geom_{t+1} = u_t + \mem_t,
+\end{equation}
+and memory is constant over the single-step task. For target $\geom^\star=0$, two states $(\geom_t=0,\mem_t=a)$ and $(\geom_t=0,\mem_t=-a)$ with $a \ne 0$ require actions $u_t=-a$ and $u_t=a$, respectively. Any deterministic geometry-only policy $\pi(\geom_t)$ must choose the same action in both states, so it fails on at least one state. A policy over $(\geom_t,\mem_t)$ can choose the correct action for both.
+
+\emph{Proof.} The observation $\geom_t=0$ is identical in both states, hence a geometry-only deterministic policy returns one action $u$. Achieving target zero in the first state requires $u+a=0$, while achieving target zero in the second requires $u-a=0$. These equalities cannot both hold for $a \ne 0$. With $\mem_t$ included, the policy $u_t=-\mem_t$ satisfies both. \hfill $\square$
+
+This proposition is intentionally small. Its value is diagnostic: if a benchmark reset, perception representation, or policy class cannot distinguish the two states, then failures may be caused by missing state rather than weak optimization.
+
+\section{Memory-Augmented Deformable Control}
+
+MADC has three steps. First, estimate retained memory with a low-amplitude relaxation probe or an inverse transition model. Second, choose whether the current memory must be written, erased, or preserved. Third, command visible overdrive only when needed to move memory across the material yield band. In the toy simulator, the controller is
+\begin{equation}
+u_t = \mathrm{clip}\left(\tilde{x}_t + k(\tilde{x}_t-\geom_t), -1, 1\right),
+\end{equation}
+where
+\begin{equation}
+\tilde{x}_t =
+\begin{cases}
+y^\star + \mathrm{sign}(y^\star-\hat{\mem}_t)(\delta + c|y^\star-\hat{\mem}_t|), & |y^\star-\hat{\mem}_t| > \epsilon,\\
+y^\star, & \text{otherwise.}
+\end{cases}
+\end{equation}
+Here $\delta$ is a yield threshold. The overdrive term is not an optimization trick; it is the memory-writing action that geometry-only control lacks.
+
+\section{Experiments}
+
+\paragraph{Simulator.}
+We evaluate a scalar retained-memory simulator with cloth-like, rope-like, and soft-solid-like parameters. The contact-held shape follows the commanded deformation with a memory drag term. Retained memory changes only when strain exceeds a material yield threshold and then leaks slowly, approximating relaxation. After manipulation, the robot releases the object and the final visible shape relaxes toward retained memory. This makes the objective sensitive to what the robot wrote into the material, not only what it held during contact.
+
+\paragraph{Controllers.}
+The geometry-only controller tracks visible shape error and never deliberately writes memory. The memory-state controller uses a release probe to initialize $\hat{\mem}$, predicts memory updates under bounded actions, and overdrives visible shape only while memory differs from the target.
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/memory_control_results.png}
+\caption{Toy evidence for the mechanism. The memory-state controller deliberately writes the retained state before release; the geometry-only controller tracks visible shape while contact is maintained.}
+\label{fig:results}
+\end{figure}
+
+
+\begin{table}[t]
+\centering
+\caption{Monte Carlo results over paired initial material memories and goals. Lower final relaxed-shape error is better.}
+\label{tab:summary}
+\input{tables/summary_table.tex}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{State-aliasing counterexample. The visible initial geometry is identical, but the retained memory differs.}
+\label{tab:ambiguity}
+\input{tables/ambiguity_table.tex}
+\end{table}
+
+Table~\ref{tab:summary} shows the main result. Geometry-only control achieves low contact-held shape error during manipulation but leaves the released shape biased by the retained material state. MADC reduces mean final relaxed-shape error from 0.14627 to 0.03781. Table~\ref{tab:ambiguity} isolates the aliasing failure: identical initial visible geometry and target do not imply identical correct action.
+
+\section{Limitations}
+
+The evidence is intentionally limited. There is no real robot, no real cloth or rope data, no learned perception stack, and no comparison to recurrent policies that might internalize memory implicitly. The scalar memory coordinate is a toy abstraction. Real deformable objects may require spatial memory fields, damage constraints, richer tactile/visual observers, and task-specific safety limits. The literature matrix is broad and useful for boundary finding, but the row-level annotations are automated and should be manually tightened before conference submission.
+
+\section{Reproducibility}
+
+The repository contains the literature builder, simulator, generated CSV files, summary tables, and manuscript source. The core evidence can be reproduced with:
+\begin{verbatim}
+python scripts/build_literature.py
+python experiments/run_memory_control.py
+python scripts/write_paper.py
+\end{verbatim}
+The PDF was built with direct \texttt{pdflatex}, \texttt{bibtex}, \texttt{pdflatex}, \texttt{pdflatex} passes from the \texttt{paper} directory.
+
+\section{Conclusion}
+
+The paper's claim is simple: for many deformable manipulation tasks, visible geometry is not the physical state. Retained material memory can determine which action is correct, and robots should sometimes act to regulate that memory before regulating shape. The current artifacts establish the mechanism and its failure mode in a toy but runnable setting. The next step is hardware evidence on cloth, rope, or soft objects where reset protocols currently hide history-dependent failures.
+
+\bibliography{references}
+\bibliographystyle{iclr2026_conference}
+
+\end{document}

@@ -1,0 +1,23 @@
+{
+  "status": "fetched",
+  "year": 2026,
+  "package": "iclr2026_conference",
+  "source": "https://github.com/ICLR/Master-Template/tree/master/iclr2026",
+  "checked": [
+    {
+      "year": 2027,
+      "folder_sty": false,
+      "folder_bst": false,
+      "folder_tex": false,
+      "zip": false
+    },
+    {
+      "year": 2026,
+      "folder_sty": true,
+      "folder_bst": true,
+      "folder_tex": true,
+      "zip": false
+    }
+  ],
+  "fetched_utc": "2026-06-11T10:12:04Z"
+}
