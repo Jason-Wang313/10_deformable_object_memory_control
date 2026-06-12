@@ -1,39 +1,11 @@
-﻿{
-    "status":  "complete",
-    "ok":  true,
-    "copied_to_downloads":  true,
-    "downloads_pdf":  "C:/Users/wangz/Downloads/10.pdf",
-    "downloads_pdf_bytes":  230190,
-    "local_pdf_removed":  true,
-    "steps":  [
-                  {
-                      "name":  "pdflatex1",
-                      "command":  "C:\\Users\\wangz\\.local\\bin\\pdflatex.cmd -interaction=nonstopmode -halt-on-error main.tex",
-                      "exit_code":  0,
-                      "output_file":  "C:\\Users\\wangz\\robotics_60_paper_batch\\10_deformable_object_memory_control\\paper\\build_pdflatex1.txt",
-                      "time":  "2026-06-11T10:16:04Z"
-                  },
-                  {
-                      "name":  "bibtex",
-                      "command":  "C:\\Users\\wangz\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64\\bibtex.exe main",
-                      "exit_code":  0,
-                      "output_file":  "C:\\Users\\wangz\\robotics_60_paper_batch\\10_deformable_object_memory_control\\paper\\build_bibtex.txt",
-                      "time":  "2026-06-11T10:16:05Z"
-                  },
-                  {
-                      "name":  "pdflatex2",
-                      "command":  "C:\\Users\\wangz\\.local\\bin\\pdflatex.cmd -interaction=nonstopmode -halt-on-error main.tex",
-                      "exit_code":  0,
-                      "output_file":  "C:\\Users\\wangz\\robotics_60_paper_batch\\10_deformable_object_memory_control\\paper\\build_pdflatex2.txt",
-                      "time":  "2026-06-11T10:16:08Z"
-                  },
-                  {
-                      "name":  "pdflatex3",
-                      "command":  "C:\\Users\\wangz\\.local\\bin\\pdflatex.cmd -interaction=nonstopmode -halt-on-error main.tex",
-                      "exit_code":  0,
-                      "output_file":  "C:\\Users\\wangz\\robotics_60_paper_batch\\10_deformable_object_memory_control\\paper\\build_pdflatex3.txt",
-                      "time":  "2026-06-11T10:16:11Z"
-                  }
-              ],
-    "time":  "2026-06-11T10:16:12Z"
+{
+  "status": "complete",
+  "ok": true,
+  "hardening_version": "v2",
+  "copied_to_downloads": true,
+  "downloads_pdf": "C:/Users/wangz/Downloads/10.pdf",
+  "downloads_pdf_bytes": 236694,
+  "local_pdf_removed": true,
+  "build_command": "pdflatex; bibtex; pdflatex; pdflatex",
+  "time": "2026-06-12T21:19:49Z"
 }

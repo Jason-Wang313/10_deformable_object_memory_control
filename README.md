@@ -41,6 +41,8 @@ C:/Users/wangz/Downloads/10.pdf
 - `docs/claims.md`: supported and unsupported claims.
 - `docs/reviewer_attacks.md`: likely reviewer objections.
 - `experiments/run_memory_control.py`: toy simulator for memory-aware control.
+- `experiments/results/estimator_noise_summary.csv`: v2 release-probe noise stress.
+- `experiments/results/action_limit_summary.csv`: v2 bounded-action stress.
 - `paper/main.tex`: anonymous ICLR-style manuscript.
 - `docs/final_audit.md`: final readiness and artifact audit.
 
@@ -49,8 +51,13 @@ C:/Users/wangz/Downloads/10.pdf
 The paired Monte Carlo simulator reports:
 
 - geometry-only mean final relaxed-shape error: `0.14627`
+- history-state mean final relaxed-shape error: `0.06364`
 - memory-state mean final relaxed-shape error: `0.03781`
 - relative reduction: `0.7415`
 
 This is mechanism evidence, not hardware validation. The final audit marks the
 paper as workshop-ready rather than full ICLR-ready.
+
+## Submission-Hardening v2
+
+The v2 pass adds two controls around the original result. A no-probe history-state baseline reduces mean final error to `0.06364`, showing that action history helps but does not match the probed memory-state controller. A release-probe noise stress keeps MADC below `0.04752` mean final error at sigma `0.20`, while the bounded-action stress shows the real boundary: mean error rises to `0.12190` at action limit `0.4` and `0.17138` at action limit `0.3`.

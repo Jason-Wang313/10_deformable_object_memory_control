@@ -46,3 +46,23 @@ Recovery steps:
 Exit code: 999
 End time: 2026-06-11 11:20:23 +01:00
 PDF exists: True
+
+## Submission-Hardening v2
+
+End time: 2026-06-12 22:19:49 +01:00
+Stage: terminal workshop-only / revise
+
+Added facts:
+- Added a no-probe `history_state` baseline. Mean final relaxed-shape error is 0.06364 versus 0.14627 for geometry-only and 0.03781 for probed memory-state control.
+- Added release-probe estimator-noise stress. Mean final error is 0.04752 at sigma 0.20 and 0.05891 at sigma 0.35.
+- Added bounded-action stress. Mean final error is 0.12190 at action limit 0.4 and 0.17138 at action limit 0.3.
+- Generated `experiments/results/estimator_noise_summary.csv`, `experiments/results/action_limit_summary.csv`, and matching LaTeX tables under `paper/tables/`.
+- Updated manuscript abstract, experiments, results, limitations, and v2 marker.
+- Added submission attack/version/readiness/reproducibility/rigor docs.
+- Rebuilt the PDF with `pdflatex`, `bibtex`, `pdflatex`, `pdflatex`.
+- Copied canonical PDF to `C:/Users/wangz/Downloads/10.pdf` (236,694 bytes).
+- Removed local `paper/main.pdf` after copying the canonical PDF.
+- No new Desktop PDF copy was created during v2 hardening.
+
+Latest terminal decision:
+- Workshop-only / revise. The mechanism is reproducible, but evidence remains a scalar toy simulator without hardware, high-fidelity deformable physics, learned perception, or trained recurrent-policy comparisons.

@@ -14,14 +14,23 @@
 
 7. **Proof/formal-claim status:** Proposition 1 is proved for a one-dimensional hysteretic counterexample. It establishes non-Markov aliasing for geometry-only control when retained memory changes action effects. No broad theorem for real cloth, rope, tissue, or soft solids is claimed.
 
-8. **Strongest evidence:** Runnable toy simulator in `experiments/run_memory_control.py`. Mean final relaxed-shape error: geometry-only `0.14627`, memory-state `0.03781`; relative reduction `0.7415`. PDF build status: `complete` with template `iclr2026_conference`.
+8. **Strongest evidence:** Runnable toy simulator in `experiments/run_memory_control.py`. Mean final relaxed-shape error: geometry-only `0.14627`, history-state `0.06364`, memory-state `0.03781`; relative reduction `0.7415` versus geometry-only. V2 stresses: probe-noise sigma 0.20 gives mean error `0.04752`; action limit 0.4 gives `0.12190`; action limit 0.3 gives `0.17138`. PDF build status: `complete` with template `iclr2026_conference`.
 
-9. **Biggest weaknesses:** No hardware validation; scalar toy memory; no recurrent-policy baseline; no real material identification; automated literature annotations; safety/damage constraints are only bounded-action proxies.
+9. **Biggest weaknesses:** No hardware validation; scalar toy memory; no trained recurrent-policy baseline; no real material identification; automated literature annotations; safety/damage constraints are only bounded-action proxies. The bounded-action stress shows the method needs safe authority to write retained memory.
 
 10. **Paper-readiness judgment:** workshop. The mechanism is crisp and runnable, but ICLR submission would need real robot or high-fidelity simulation evidence plus tighter manually curated related work.
 
-11. **Exact Downloads PDF path:** C:\Users\wangz\Downloads\10.pdf (230190 bytes)
+11. **Exact Downloads PDF path:** C:\Users\wangz\Downloads\10.pdf (236,694 bytes)
 
 12. **GitHub URL:** https://github.com/Jason-Wang313/10_deformable_object_memory_control
 
 13. **Desktop PDF copy:** visible Desktop PDF exists at C:/Users/wangz/OneDrive/Desktop/10.pdf (230190 bytes), copied by orchestrator after Downloads PDF verification
+
+## Submission-Hardening v2
+
+Checked: 2026-06-12 22:19:49 +01:00
+Action: Added a no-probe history-state baseline, release-probe noise stress, bounded-action stress, generated CSV/table artifacts, and manuscript claim-boundary text.
+Decision: Workshop-only / revise before main-conference submission.
+Reason: The mechanism is crisp and reproducible, but evidence remains a scalar toy simulator without hardware, high-fidelity deformable physics, learned perception, or trained recurrent benchmark comparisons.
+Downloads PDF: C:/Users/wangz/Downloads/10.pdf (236,694 bytes)
+Desktop policy: no new Desktop copy created during v2 hardening.
