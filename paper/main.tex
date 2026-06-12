@@ -18,9 +18,10 @@ Anonymous Institution\\
 
 \begin{document}
 \maketitle
+\noindent\textbf{Submission-hardening v2, 2026-06-12.} Added a no-probe history-state baseline, release-probe noise stress, and bounded-action stress to narrow the memory-control claim.
 
 \begin{abstract}
-Robotic manipulation of cloth, rope, tissue, and soft objects is usually closed around visible geometry: keypoints, contours, meshes, graph states, or tactile contact estimates. This paper argues that geometry is often the wrong state. Many deformable objects retain strain, bend, wrinkle, creep, or plastic bias after contact; this \emph{material memory} changes the effect of the next action even when the visible shape is identical. We formulate Memory-Augmented Deformable Control (MADC), in which a low-dimensional retained-memory coordinate is estimated from action-conditioned relaxation and controlled alongside visible shape. A simple theorem shows that geometry-only feedback is non-Markov in a hysteretic object model. In a runnable toy simulator spanning cloth-like, rope-like, and soft-solid-like parameters, MADC reduces mean final relaxed-shape error from 0.14627 to 0.03781 (0.7415 relative reduction) compared with geometry-only feedback. The evidence is intentionally modest: it isolates a mechanism and a failure mode rather than claiming hardware performance.
+Robotic manipulation of cloth, rope, tissue, and soft objects is usually closed around visible geometry: keypoints, contours, meshes, graph states, or tactile contact estimates. This paper argues that geometry is often the wrong state. Many deformable objects retain strain, bend, wrinkle, creep, or plastic bias after contact; this \emph{material memory} changes the effect of the next action even when the visible shape is identical. We formulate Memory-Augmented Deformable Control (MADC), in which a low-dimensional retained-memory coordinate is estimated from action-conditioned relaxation and controlled alongside visible shape. A simple theorem shows that geometry-only feedback is non-Markov in a hysteretic object model. In a runnable toy simulator spanning cloth-like, rope-like, and soft-solid-like parameters, MADC reduces mean final relaxed-shape error from 0.14627 to 0.03781 (0.7415 relative reduction) compared with geometry-only feedback; a no-probe history-state baseline reaches 0.06364. Stress tests show the boundary: MADC is robust to moderate probe noise but degrades when the action authority needed to write memory is capped. The evidence is intentionally modest: it isolates a mechanism and a failure mode rather than claiming hardware performance.
 \end{abstract}
 
 \section{Introduction}
@@ -94,7 +95,7 @@ Here $\delta$ is a yield threshold. The overdrive term is not an optimization tr
 We evaluate a scalar retained-memory simulator with cloth-like, rope-like, and soft-solid-like parameters. The contact-held shape follows the commanded deformation with a memory drag term. Retained memory changes only when strain exceeds a material yield threshold and then leaks slowly, approximating relaxation. After manipulation, the robot releases the object and the final visible shape relaxes toward retained memory. This makes the objective sensitive to what the robot wrote into the material, not only what it held during contact.
 
 \paragraph{Controllers.}
-The geometry-only controller tracks visible shape error and never deliberately writes memory. The memory-state controller uses a release probe to initialize $\hat{\mem}$, predicts memory updates under bounded actions, and overdrives visible shape only while memory differs from the target.
+The geometry-only controller tracks visible shape error and never deliberately writes memory. A v2 history-state baseline keeps an internal memory estimate from its own visible transitions but uses no release probe, approximating the kind of implicit recurrent state that a learned policy might acquire from action history. The memory-state controller uses a release probe to initialize $\hat{\mem}$, predicts memory updates under bounded actions, and overdrives visible shape only while memory differs from the target. We also run two v2 stresses: Gaussian noise on the release-probe memory estimate, and a reduced action-limit sweep that weakens the authority available for memory-writing overdrive.
 
 
 \begin{figure}[t]
@@ -119,11 +120,27 @@ The geometry-only controller tracks visible shape error and never deliberately w
 \input{tables/ambiguity_table.tex}
 \end{table}
 
-Table~\ref{tab:summary} shows the main result. Geometry-only control achieves low contact-held shape error during manipulation but leaves the released shape biased by the retained material state. MADC reduces mean final relaxed-shape error from 0.14627 to 0.03781. Table~\ref{tab:ambiguity} isolates the aliasing failure: identical initial visible geometry and target do not imply identical correct action.
+\begin{table}[t]
+\centering
+\caption{Release-probe estimator-noise stress for MADC. Noise is added to the estimated memory coordinate after the probe.}
+\label{tab:probe-noise}
+\input{tables/estimator_noise_table.tex}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Bounded-action stress for MADC. Lower limits reduce the overdrive authority used to write retained memory before release.}
+\label{tab:action-limit}
+\input{tables/action_limit_table.tex}
+\end{table}
+
+Table~\ref{tab:summary} shows the main result. Geometry-only control achieves low contact-held shape error during manipulation but leaves the released shape biased by the retained material state. The history-state baseline reduces mean final relaxed-shape error to 0.06364, showing that action history helps, but the probed memory-state controller reaches 0.03781. Table~\ref{tab:ambiguity} isolates the aliasing failure: identical initial visible geometry and target do not imply identical correct action.
+
+Tables~\ref{tab:probe-noise} and~\ref{tab:action-limit} prevent overclaiming. Probe noise up to $\sigma=0.20$ raises mean final error only from 0.0378 to 0.0475 in this toy world, so the result is not dependent on a numerically perfect estimator. In contrast, reducing action authority is a real boundary: at action limit 0.6, mean error rises to 0.0579; at 0.4 it rises to 0.1219; and at 0.3 it reaches 0.1714, worse than the geometry-only mean. MADC therefore needs safe authority to write or erase material memory.
 
 \section{Limitations}
 
-The evidence is intentionally limited. There is no real robot, no real cloth or rope data, no learned perception stack, and no comparison to recurrent policies that might internalize memory implicitly. The scalar memory coordinate is a toy abstraction. Real deformable objects may require spatial memory fields, damage constraints, richer tactile/visual observers, and task-specific safety limits. The literature matrix is broad and useful for boundary finding, but the row-level annotations are automated and should be manually tightened before conference submission.
+The evidence is intentionally limited. There is no real robot, no real cloth or rope data, no learned perception stack, and no comparison to trained recurrent policies on a standard benchmark. The v2 history-state baseline is only a hand-coded proxy for implicit memory. The scalar memory coordinate is a toy abstraction. Real deformable objects may require spatial memory fields, damage constraints, richer tactile/visual observers, and task-specific safety limits. The bounded-action stress shows that safety or actuation caps can erase the advantage when they prevent memory-writing overdrive. The literature matrix is broad and useful for boundary finding, but the row-level annotations are automated and should be manually tightened before conference submission.
 
 \section{Reproducibility}
 
