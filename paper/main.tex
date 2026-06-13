@@ -18,7 +18,7 @@ Anonymous Institution\\
 
 \begin{document}
 \maketitle
-\noindent\textbf{Submission-hardening v2, 2026-06-12.} Added a no-probe history-state baseline, release-probe noise stress, and bounded-action stress to narrow the memory-control claim.
+\noindent\textbf{Submission-hardening version: v2, 2026-06-12.} Added a no-probe history-state baseline, release-probe noise stress, and bounded-action stress to narrow the memory-control claim.
 
 \begin{abstract}
 Robotic manipulation of cloth, rope, tissue, and soft objects is usually closed around visible geometry: keypoints, contours, meshes, graph states, or tactile contact estimates. This paper argues that geometry is often the wrong state. Many deformable objects retain strain, bend, wrinkle, creep, or plastic bias after contact; this \emph{material memory} changes the effect of the next action even when the visible shape is identical. We formulate Memory-Augmented Deformable Control (MADC), in which a low-dimensional retained-memory coordinate is estimated from action-conditioned relaxation and controlled alongside visible shape. A simple theorem shows that geometry-only feedback is non-Markov in a hysteretic object model. In a runnable toy simulator spanning cloth-like, rope-like, and soft-solid-like parameters, MADC reduces mean final relaxed-shape error from 0.14627 to 0.03781 (0.7415 relative reduction) compared with geometry-only feedback; a no-probe history-state baseline reaches 0.06364. Stress tests show the boundary: MADC is robust to moderate probe noise but degrades when the action authority needed to write memory is capped. The evidence is intentionally modest: it isolates a mechanism and a failure mode rather than claiming hardware performance.
