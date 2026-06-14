@@ -1,15 +1,15 @@
 # Submission Readiness Decision
 
 Paper: 10 - Material Memory as a State Variable for Deformable Object Control
-Date: 2026-06-12
-Decision: workshop-only / revise
+Date: 2026-06-14
+Decision: final full-scale current-paper version
 
 ## Rationale
 
-The paper has a clear mechanism, a formal non-Markov counterexample, runnable evidence, a history-state baseline, release-probe noise stress, and bounded-action stress. The supported contribution is a representation/control argument: retained material memory can be a task-level state that the robot deliberately writes or erases.
+The paper now has a clear mechanism, formal non-Markov counterexamples, a 25-page full manuscript, a deterministic full-scale simulator, main profile comparisons, paired aliasing cases, estimator stress, action-authority and damage stress, horizon/write-budget tests, reset-carryover tests, spatial-memory tests, and ablations.
 
-The paper is not ready for a strong main-conference robotics submission because it lacks hardware, high-fidelity deformable physics, a learned memory estimator, and trained recurrent-policy benchmark comparisons. The bounded-action stress also shows that the method depends on safe authority to write memory.
+The supported contribution is a representation/control argument: retained material memory can be a task-level state that the robot deliberately writes, erases, or preserves. The paper is not a complete deformable manipulation system and does not include hardware, high-fidelity material simulation, learned memory estimation, or trained recurrent-policy comparisons.
 
 ## Terminal Recommendation
 
-Submit only to a workshop or keep revising toward real robot / high-fidelity contact evidence.
+Use this as the final version for the scoped state-aliasing and memory-control mechanism claim. For a venue that requires embodied hardware evidence, the next step is a new evidence source rather than more local manuscript hardening.

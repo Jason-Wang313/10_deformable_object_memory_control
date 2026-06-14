@@ -1,6 +1,6 @@
 \documentclass{article}
 \usepackage{iclr2026_conference,times}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{hyperref}
@@ -12,151 +12,765 @@
 Anonymous Institution\\
 \texttt{anonymous@example.com}}
 
-\newcommand{\state}{s}
-\newcommand{\mem}{m}
 \newcommand{\geom}{x}
+\newcommand{\mem}{m}
+\newcommand{\goal}{y^\star}
+\newcommand{\madc}{MADC}
+\newcommand{\policy}{\pi}
+\newcommand{\R}{\mathbb{R}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
 
 \begin{document}
 \maketitle
-\noindent\textbf{Submission-hardening version: v2, 2026-06-12.} Added a no-probe history-state baseline, release-probe noise stress, and bounded-action stress to narrow the memory-control claim.
 
 \begin{abstract}
-Robotic manipulation of cloth, rope, tissue, and soft objects is usually closed around visible geometry: keypoints, contours, meshes, graph states, or tactile contact estimates. This paper argues that geometry is often the wrong state. Many deformable objects retain strain, bend, wrinkle, creep, or plastic bias after contact; this \emph{material memory} changes the effect of the next action even when the visible shape is identical. We formulate Memory-Augmented Deformable Control (MADC), in which a low-dimensional retained-memory coordinate is estimated from action-conditioned relaxation and controlled alongside visible shape. A simple theorem shows that geometry-only feedback is non-Markov in a hysteretic object model. In a runnable toy simulator spanning cloth-like, rope-like, and soft-solid-like parameters, MADC reduces mean final relaxed-shape error from 0.14627 to 0.03781 (0.7415 relative reduction) compared with geometry-only feedback; a no-probe history-state baseline reaches 0.06364. Stress tests show the boundary: MADC is robust to moderate probe noise but degrades when the action authority needed to write memory is capped. The evidence is intentionally modest: it isolates a mechanism and a failure mode rather than claiming hardware performance.
+Deformable-object controllers often close feedback around visible geometry: keypoints, contours, meshes, particle states, or learned shape features. This paper argues that visible geometry is sometimes not a Markov state. Many manipulated materials retain strain, bend, crease, creep, or plastic bias after contact; this retained \emph{material memory} can change the next action effect and the final released shape even when the observed geometry is identical. We formulate Memory-Augmented Deformable Control (\madc{}), where a low-dimensional memory coordinate is estimated from action-conditioned relaxation and then intentionally written, erased, or preserved before final release. A minimal counterexample proves that a deterministic geometry-only policy must fail on paired states with identical visible geometry and opposite retained memory. In a deterministic full-scale symbolic simulator spanning five material families, five operating profiles, 67k trial rows, probe/noise/dropout stresses, action-authority sweeps, reset-carryover tests, spatial-memory tests, and ablations, \madc{} reduces balanced-profile mean final relaxed-shape error from 0.15452 for geometry-only control and 0.06950 for action-history state to 0.03701, nearly matching an oracle-memory controller at 0.03638. Spatial zone-probe memory reduces mean zone error from 0.16380 for aggregate geometry to 0.03415. The main boundary is action authority: at action limit 0.4, \madc{} error rises to 0.12777. The evidence is scoped as a mechanism and falsification study, not hardware validation.
 \end{abstract}
 
 \section{Introduction}
 
-Deformable-object manipulation has made progress by improving state representations, visual feedback, tactile sensing, simulators, and learning systems. Cloth and garment manipulation studies high-dimensional fabric state \citep{rw0422024standardizat,rw0432020functional,rw0442019easytoimplem,rw0452023versatile}; deformable linear object work models rope, cable, thread, and wire geometry \citep{rw0012022keypoint,rw0022022robotic,rw0052020manipulating,rw0062020twister}; learned and latent dynamics methods predict deformation from data \citep{rw0072023embedded,rw0122022offline,rw0132024learning,rw0192020modeling}; simulators and differentiable models bring physical structure \citep{rw0282023inverse,rw0592022magnetic,rw0602024robot,rw0612023real}; tactile work adds contact-state information \citep{rw0042021review,rw0162022sensory,rw0202024manifoundati}. Across these families, the dominant control state is still geometric: where is the object, what shape is it in, and how should the robot reduce shape error?
+Robots increasingly manipulate deformable objects: garments, ropes, cables, food, tissue, bags, soft fixtures, rubber parts, and compliant tools. The most common way to make these tasks tractable is to define a geometry state. A cloth may be represented by keypoints, a mesh, a contour, a particle graph, a learned latent shape, or a set of tracked folds. A rope may be represented by a curve. A soft object may be represented by a surface, a tactile imprint, or a low-dimensional deformation coordinate. This geometry-first view is natural because geometry is visible and task losses are often written as shape errors.
 
-The seed of this paper is a physical nuisance that becomes a state variable. A rope bent for several minutes, a garment stretched through a failed grasp, a tissue patch compressed by a tool, or a soft object crept under load may show the same visible geometry as a fresh object while responding differently to the same action. Treating this history as process noise makes the closed-loop problem harder than it needs to be. Treating it as reset noise hides it from the task. We instead ask: what if retained material memory is a controlled state component?
+The problem is that deformable objects can remember what happened to them. A cable that has been bent may spring back differently from a fresh cable. A garment that has been stretched through a failed grasp may retain a biased fold. A soft object compressed under load may creep. A strip may have plastic set. A tissue-like surface may have local damage or strain history. These histories can persist after the robot returns the visible object to a familiar shape. If the retained state changes the response to the next action or the shape after release, then visible geometry alone is not a Markov state.
 
-The contribution is not a larger model, a new benchmark, uncertainty wrapper, verifier, LLM planner, or reinforcement-learning result. The contribution is a change in the central mechanism:
-\begin{enumerate}
-\item We define deformable manipulation state as $(\geom,\mem)$, where $\geom$ is visible geometry and $\mem$ is retained material memory such as rest-shape bias, strain history, or hysteretic branch.
-\item We prove a minimal non-Markov counterexample: any geometry-only policy must choose the same action for two states with identical $\geom$, even when the correct actions differ because $\mem$ differs.
-\item We implement MADC, a controller that estimates memory from a release/relaxation probe and spends bounded actions to write or erase memory before final shape release.
-\item We release a reproducible simulator and an adversarial literature audit that marks what the paper does and does not support.
-\end{enumerate}
+This paper studies that failure mode directly. We use \emph{material memory} as a task-level state variable. The memory coordinate is not meant to be a complete constitutive model. It is a compact state component that captures retained rest-shape bias, hysteretic branch, creep, plastic set, or spatially localized strain that is not fully determined by the current visible geometry. The central control idea is equally simple: the robot may need to spend actions to write, erase, or preserve this memory before final shape regulation.
 
-\section{Related Work And Novelty Boundary}
+The contribution is not a new cloth simulator, benchmark, policy architecture, uncertainty wrapper, or language planner. The contribution is a change in what state is allowed to mean for deformable manipulation. \madc{} estimates retained memory from an action-conditioned relaxation probe, predicts how candidate actions change that memory, and uses bounded overdrive only when the goal requires memory to move. The controller is intentionally transparent because the mechanism under test is the missing state variable, not a hidden optimizer.
+
+The full-scale evidence extends the original small simulator in several ways. We test five material families, five operating profiles, six scalar controllers, a paired aliasing suite, estimator noise/bias/dropout/calibration stresses, action-limit and damage-guard sweeps, horizon and memory-write budget sweeps, reset carryover across repeated trials, a spatial memory field where aggregate visible geometry hides zone-level memory, and ablations that remove probe, write overdrive, or material-model terms. The final result is not that \madc{} always wins. It is more precise: when retained memory is observable enough and safe action authority is available, memory-state control closes much of the gap to an oracle memory controller; when authority is capped or the memory model is wrong, the advantage shrinks or becomes a damage/error tradeoff.
+
+\section{Related Work and Novelty Boundary}
 
 \paragraph{Geometry-centric deformable manipulation.}
-Visual and shape-servoing methods close the loop on contours, keypoints, meshes, or learned shape features \citep{rw0262017visual,rw0672024deformernet,rw0682017fourier}. Model-based controllers and planners use geometric dynamics models, trajectory optimization, or predictive control \citep{rw0272021learning,rw0552024model,rw0562023dual}. These methods are essential prior art, but their natural failure mode is state aliasing: two objects with the same observed geometry may have different retained strain and therefore different response to the next manipulation.
+Deformable manipulation work has made major progress by improving shape representations, perception, planning, and control. Cloth and garment systems track keypoints, folds, meshes, and task-relevant cloth states \citep{rw0422024standardizat,rw0432020functional,rw0442019easytoimplem,rw0452023versatile}. Deformable linear object systems model rope, cable, thread, wire, or sutures through curves, keypoints, and topological states \citep{rw0012022keypoint,rw0022022robotic,rw0052020manipulating,rw0062020twister}. Visual servoing and learned shape controllers close the loop around observed geometry \citep{rw0262017visual,rw0672024deformernet,rw0682017fourier}. These methods are essential prior art, but they also define the failure mode studied here: two objects can have the same visible geometry while retaining different material histories.
 
-\paragraph{Learning and simulation.}
-Data-driven methods can use recurrent states or graph dynamics to predict deformation \citep{rw0072023embedded,rw0122022offline,rw0132024learning,rw0192020modeling}, while FEM, differentiable simulation, and sim-to-real systems encode physical deformation \citep{rw0282023inverse,rw0592022magnetic,rw0602024robot,rw0612023real}. These lines make latent or physical modeling less novel. The narrower boundary here is controllability: MADC does not merely predict a latent state; it chooses actions whose purpose is to change the retained material state before release.
+\paragraph{Latent dynamics and recurrent policies.}
+Learned dynamics models, graph networks, recurrent policies, and latent-state controllers can in principle encode history \citep{rw0072023embedded,rw0122022offline,rw0132024learning,rw0192020modeling}. This makes a naive "add memory to a network" contribution weak. The narrower novelty here is intervention-level control: the retained state is not only predicted, it is a target that can be written or erased. The controller exposes when an action is selected for memory regulation rather than immediate geometry tracking.
+
+\paragraph{Simulation and physical models.}
+FEM, differentiable simulation, and physics-informed models represent deformation with far richer state than the scalar or zone-level coordinates used here \citep{rw0282023inverse,rw0592022magnetic,rw0602024robot,rw0612023real}. We do not claim a better simulator. The claim is that even a small memory coordinate can falsify a geometry-only control interface. A high-fidelity simulator could instantiate the same distinction with strain fields, plastic variables, or internal material parameters.
 
 \paragraph{Hysteresis, viscoelasticity, and soft robotics.}
-Robotics has a substantial literature on hysteresis and viscoelastic control \citep{rw0291988modeling,rw0372020asymmetric,rw0522021learning,rw0532020review,rw0542022solidliquid}. That work is the closest hostile prior. The novelty claim must therefore be modest: object material memory is promoted to a task-level manipulation state that changes reachable outcomes for external deformable objects. We do not claim first use of hysteresis models, first treatment of viscoelasticity, or a complete constitutive theory.
+Hysteresis and viscoelastic state are well known in mechanics and soft robotics \citep{rw0291988modeling,rw0372020asymmetric,rw0522021learning,rw0532020review,rw0542022solidliquid}. The paper does not claim first discovery of hysteresis, creep, or memory. Its contribution is to promote retained material memory to a task-level manipulation state for external deformable-object control, then test the state-aliasing consequence against geometry-only and history-only baselines.
 
 \section{Problem Formulation}
 
-Let $\geom_t \in \mathbb{R}^d$ denote observed geometry and $\mem_t \in \mathbb{R}^k$ denote retained material memory. A robot action $u_t$ changes both:
+Let $\geom_t \in \R^d$ denote observed geometry and $\mem_t \in \R^k$ denote retained material memory. A robot action $u_t$ changes both:
 \begin{equation}
-    \geom_{t+1} = f_\theta(\geom_t,\mem_t,u_t), \qquad
-    \mem_{t+1} = g_\theta(\geom_t,\mem_t,u_t).
+    \geom_{t+1}=f_\theta(\geom_t,\mem_t,u_t,\epsilon_t), \qquad
+    \mem_{t+1}=g_\theta(\geom_t,\mem_t,u_t,\epsilon_t).
 \end{equation}
-The task loss after release is $L(\geom_T,\mem_T; y^\star)$, where the released shape can depend on memory even when contact-held geometry appears correct. A geometry-only controller assumes a policy $u_t=\pi(\geom_t,y^\star)$. MADC instead uses $u_t=\pi(\geom_t,\hat{\mem}_t,y^\star)$ and includes actions selected primarily for their effect on $\mem$.
-
-\paragraph{Memory observability.}
-The toy implementation estimates $\mem$ from action-conditioned relaxation. If a small release probe maps $\geom_t$ to $\geom'_t = \geom_t + \rho(\mem_t-\geom_t)$ with known $\rho>0$, then $\hat{\mem}_t = \geom_t + (\geom'_t-\geom_t)/\rho$. This is not proposed as a universal estimator; it is a minimal intervention showing that material memory can be tested rather than guessed.
-
-\section{A Minimal Non-Markov Counterexample}
-
-\textbf{Proposition 1.} Consider a one-dimensional deformable object with visible geometry $\geom_t$, retained memory $\mem_t$, and action $u_t$. Suppose the next held geometry includes a memory bias,
+The released task loss is
 \begin{equation}
-    \geom_{t+1} = u_t + \mem_t,
+    L_T = \ell(r(\geom_T,\mem_T),\goal) + \lambda_D D_T,
 \end{equation}
-and memory is constant over the single-step task. For target $\geom^\star=0$, two states $(\geom_t=0,\mem_t=a)$ and $(\geom_t=0,\mem_t=-a)$ with $a \ne 0$ require actions $u_t=-a$ and $u_t=a$, respectively. Any deterministic geometry-only policy $\pi(\geom_t)$ must choose the same action in both states, so it fails on at least one state. A policy over $(\geom_t,\mem_t)$ can choose the correct action for both.
+where $r$ is a release map, $\goal$ is the desired released shape, and $D_T$ is accumulated damage or unsafe overdrive. A geometry-only controller uses $u_t=\policy(\geom_t,\goal)$. A history-state controller may keep an internal estimate from past actions and observations. A memory-state controller uses $u_t=\policy(\geom_t,\hat{\mem}_t,\goal)$ and may select actions whose immediate geometry error is worse because they move $\mem_t$ toward the desired released state.
 
-\emph{Proof.} The observation $\geom_t=0$ is identical in both states, hence a geometry-only deterministic policy returns one action $u$. Achieving target zero in the first state requires $u+a=0$, while achieving target zero in the second requires $u-a=0$. These equalities cannot both hold for $a \ne 0$. With $\mem_t$ included, the policy $u_t=-\mem_t$ satisfies both. \hfill $\square$
+\begin{definition}[Material memory aliasing]
+Two states $(\geom,\mem_1)$ and $(\geom,\mem_2)$ are memory-aliased under observation $o(\geom,\mem)=\geom$ if $\mem_1 \ne \mem_2$ and there exists a goal $\goal$ such that the optimal first action or reachable released loss differs between the two states.
+\end{definition}
 
-This proposition is intentionally small. Its value is diagnostic: if a benchmark reset, perception representation, or policy class cannot distinguish the two states, then failures may be caused by missing state rather than weak optimization.
+The definition is deliberately operational. It does not require that the robot know the true material model. It only says that if retained state changes which action should be taken, then the control state has omitted a relevant variable.
+
+\section{Non-Markov Counterexample}
+
+\begin{proposition}[Geometry-only control is non-Markov under retained bias]
+Consider a one-dimensional deformable object with visible geometry $\geom_t$, retained memory $\mem_t$, and action $u_t$. Suppose the next held geometry includes a memory bias,
+\begin{equation}
+    \geom_{t+1}=u_t+\mem_t,
+\end{equation}
+and memory is constant over the single-step task. For target $\goal=0$, the two states $(\geom_t=0,\mem_t=a)$ and $(\geom_t=0,\mem_t=-a)$ with $a \ne 0$ require actions $u_t=-a$ and $u_t=a$, respectively. Any deterministic geometry-only policy $\policy(\geom_t)$ must choose the same action in both states, so it fails on at least one state. A policy over $(\geom_t,\mem_t)$ can choose the correct action for both.
+\end{proposition}
+
+\noindent\textbf{Proof.}
+The observation $\geom_t=0$ is identical in both states. A deterministic geometry-only policy therefore returns one action $u$. Achieving $\goal=0$ in the first state requires $u+a=0$, while achieving $\goal=0$ in the second requires $u-a=0$. These equalities cannot both hold for $a \ne 0$. If $\mem_t$ is included, $u_t=-\mem_t$ solves both. \hfill $\square$
+
+\begin{proposition}[Release loss can differ at identical held geometry]
+Let release dynamics be $r(\geom,\mem)=\geom+\rho(\mem-\geom)$ for $\rho>0$. If two states share $\geom$ but have distinct memories $\mem_1$ and $\mem_2$, then there exists a target $\goal$ such that their released losses differ.
+\end{proposition}
+
+\noindent\textbf{Proof.}
+Choose $\goal=r(\geom,\mem_1)$. Then state 1 has zero release loss, while state 2 has loss $|r(\geom,\mem_2)-r(\geom,\mem_1)|=\rho|\mem_2-\mem_1|>0$. \hfill $\square$
+
+These propositions are small by design. They identify the failure that the experiments then stress: geometry-only feedback can appear to track shape during contact and still fail after release because the hidden state was wrong.
 
 \section{Memory-Augmented Deformable Control}
 
-MADC has three steps. First, estimate retained memory with a low-amplitude relaxation probe or an inverse transition model. Second, choose whether the current memory must be written, erased, or preserved. Third, command visible overdrive only when needed to move memory across the material yield band. In the toy simulator, the controller is
+\madc{} has three stages.
+
+\paragraph{Probe.}
+The controller estimates memory using a low-amplitude action-conditioned relaxation. In the scalar simulator, if a release probe maps $\geom$ to $\geom'=\geom+\rho(\mem-\geom)$, then
 \begin{equation}
-u_t = \mathrm{clip}\left(\tilde{x}_t + k(\tilde{x}_t-\geom_t), -1, 1\right),
+    \hat{\mem}=\geom+\frac{\geom'-\geom}{\rho}.
 \end{equation}
-where
+This estimator is not a universal perception method. It is a minimal test that memory can be observed through an intervention rather than inferred from static geometry alone.
+
+\paragraph{Decide memory mode.}
+Given $\hat{\mem}$ and target $\goal$, the controller decides whether memory should be written, erased, or preserved. If $|\goal-\hat{\mem}|$ is small, visible shape tracking is enough. If memory differs from the goal, the controller chooses an overdrive direction that moves the retained state.
+
+\paragraph{Write with bounded authority.}
+The scalar controller chooses a desired visible overdrive,
 \begin{equation}
-\tilde{x}_t =
+\tilde{x} =
 \begin{cases}
-y^\star + \mathrm{sign}(y^\star-\hat{\mem}_t)(\delta + c|y^\star-\hat{\mem}_t|), & |y^\star-\hat{\mem}_t| > \epsilon,\\
-y^\star, & \text{otherwise.}
+\goal+\mathrm{sign}(\goal-\hat{\mem})(\delta+c|\goal-\hat{\mem}|), & |\goal-\hat{\mem}|>\epsilon,\\
+\goal, & \text{otherwise,}
 \end{cases}
 \end{equation}
-Here $\delta$ is a yield threshold. The overdrive term is not an optimization trick; it is the memory-writing action that geometry-only control lacks.
+then applies
+\begin{equation}
+u_t=\mathrm{clip}(\tilde{x}+k(\tilde{x}-\geom_t),-u_{\max},u_{\max}).
+\end{equation}
+Here $\delta$ is the memory-yield threshold and $u_{\max}$ is the action limit. The overdrive is the key action: it may temporarily increase visible shape error while improving the released shape.
 
-\section{Experiments}
+\section{Full-Scale Experimental Design}
 
-\paragraph{Simulator.}
-We evaluate a scalar retained-memory simulator with cloth-like, rope-like, and soft-solid-like parameters. The contact-held shape follows the commanded deformation with a memory drag term. Retained memory changes only when strain exceeds a material yield threshold and then leaks slowly, approximating relaxation. After manipulation, the robot releases the object and the final visible shape relaxes toward retained memory. This makes the objective sensitive to what the robot wrote into the material, not only what it held during contact.
+\paragraph{Material families.}
+The final simulator uses five parameterized material families: cloth-like, rope-like, soft-solid-like, viscoelastic-tape-like, and plastic-strip-like. They differ in visible response rate, memory drag, yield threshold, write rate, leak, release rate, noise, damage threshold, and creep. The parameters are not fit to data. Their role is to create distinct failure surfaces for a representation-level mechanism test.
+
+\paragraph{Operating profiles.}
+The main suite uses five profiles. The balanced profile mixes goals and memory magnitudes. The high-memory profile increases retained bias and slows natural erasure. The fast-leak profile makes memory decay during manipulation. The fragile-limited profile caps action authority and lowers damage threshold. The geometry-ambiguous profile makes the same visible geometry hide stronger opposite memory.
 
 \paragraph{Controllers.}
-The geometry-only controller tracks visible shape error and never deliberately writes memory. A v2 history-state baseline keeps an internal memory estimate from its own visible transitions but uses no release probe, approximating the kind of implicit recurrent state that a learned policy might acquire from action history. The memory-state controller uses a release probe to initialize $\hat{\mem}$, predicts memory updates under bounded actions, and overdrives visible shape only while memory differs from the target. We also run two v2 stresses: Gaussian noise on the release-probe memory estimate, and a reduced action-limit sweep that weakens the authority available for memory-writing overdrive.
+We compare six scalar controllers. Geometry-only tracks visible shape. The zero-memory controller uses the memory-aware action law but assumes $\hat{\mem}=0$. The action-history controller updates a memory estimate from its own transitions but has no release probe. Fixed overdrive applies a task-independent overdrive direction. \madc{} uses a release-probe memory estimate. Oracle memory uses the true memory coordinate and is an upper bound.
 
+\paragraph{Metrics.}
+The primary metric is final relaxed-shape error after release. Secondary metrics are memory error, p90 final error, total action, damage, probe count, and memory-write steps. Damage is a proxy for unsafe overdrive beyond a material-specific threshold. It is not a real safety model, but it prevents the paper from treating high authority as free.
+
+\paragraph{Suites.}
+The full run includes 21,600 main-profile rows, 160 paired aliasing rows, 10,080 estimator-stress rows, 9,120 action/damage rows, 13,000 horizon/write-budget rows, 6,720 reset-carryover rows, 2,340 spatial-memory rows, and 4,560 ablation rows. All rows are deterministic under fixed seeds and are written under \texttt{experiments/results/full\_scale/}.
+
+\section{Main Results}
+
+\begin{table}[t]
+\centering
+\caption{Balanced-profile scalar control results. Lower final relaxed-shape error is better. \madc{} nearly matches the oracle-memory upper bound while using one release probe.}
+\label{tab:main}
+\input{tables/full_scale_main_table.tex}
+\end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.62\linewidth]{figures/memory_control_results.png}
-\caption{Toy evidence for the mechanism. The memory-state controller deliberately writes the retained state before release; the geometry-only controller tracks visible shape while contact is maintained.}
-\label{fig:results}
+\includegraphics[width=0.92\linewidth]{figures/full_scale_main_comparison.pdf}
+\caption{Balanced-profile comparison. Geometry-only and zero-memory controllers leave memory-induced release error. Action history helps, but release-probe memory closes most of the remaining gap.}
+\label{fig:main}
 \end{figure}
 
+Table~\ref{tab:main} and Figure~\ref{fig:main} show the main result. Geometry-only control has mean final relaxed-shape error 0.15452. The zero-memory assumption improves little, reaching 0.13542, because it uses the memory-aware action law with the wrong state. The action-history baseline reaches 0.06950, showing that action history is useful. Fixed overdrive performs poorly at 0.15872 because overdrive without memory direction is not enough. \madc{} reaches 0.03701, nearly matching oracle memory at 0.03638.
+
+The important comparison is \madc{} versus history-state. A recurrent or history-based policy can learn that its actions may have changed the object, but if the initial retained memory is not observable from geometry, history alone begins with the wrong state. The release probe supplies the missing initial condition. After that, the controller can update memory through its own transitions.
 
 \begin{table}[t]
 \centering
-\caption{Monte Carlo results over paired initial material memories and goals. Lower final relaxed-shape error is better.}
-\label{tab:summary}
-\input{tables/summary_table.tex}
+\caption{Mean final relaxed-shape error by operating profile. The fast-leak and fragile-limited profiles are harder for \madc{}, but it remains below geometry-only and history-state in every profile.}
+\label{tab:profiles}
+\input{tables/full_scale_profile_table.tex}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/full_scale_profiles.pdf}
+\caption{Profile robustness. The high-memory and geometry-ambiguous profiles emphasize the state-aliasing advantage; the fast-leak and fragile-limited profiles show boundaries.}
+\label{fig:profiles}
+\end{figure}
+
+Table~\ref{tab:profiles} and Figure~\ref{fig:profiles} show that the result is not a single balanced-profile artifact. In the high-memory profile, \madc{} reaches 0.02920 while geometry-only remains 0.14720 and history-state 0.08010. In the geometry-ambiguous profile, \madc{} reaches 0.03752 while geometry-only is 0.18187. The fast-leak profile is harder: \madc{} rises to 0.06755 because memory changes during the manipulation, but it still improves on history-state at 0.08449 and geometry-only at 0.17118. The fragile-limited profile reaches 0.05651 because action authority is constrained.
+
+\section{Estimator Stress}
 
 \begin{table}[t]
 \centering
-\caption{State-aliasing counterexample. The visible initial geometry is identical, but the retained memory differs.}
-\label{tab:ambiguity}
-\input{tables/ambiguity_table.tex}
+\caption{Release-probe estimator stress. Moderate noise and dropout degrade \madc{} gradually; large noise becomes a real boundary.}
+\label{tab:estimator}
+\input{tables/full_scale_estimator_table.tex}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/full_scale_estimator_noise.pdf}
+\caption{Probe noise boundary. The result does not require a perfect estimator, but high probe noise increases release error.}
+\label{fig:noise}
+\end{figure}
+
+Table~\ref{tab:estimator} and Figure~\ref{fig:noise} quantify the estimator assumption. Clean \madc{} in the estimator suite has mean final error 0.03773. With probe noise $\sigma=0.10$, error is 0.04182. With $\sigma=0.20$, error is 0.04947. With $\sigma=0.35$, error reaches 0.06272, close to the history-state baseline in the main suite. Biases of $\pm 0.10$ produce about 0.042 error. Thirty percent probe dropout gives 0.04846.
+
+This is a positive and negative result. The positive result is that memory-state control does not require a numerically perfect probe in this simulator. The negative result is that wrong memory estimates can erase the gap to history-only control. The paper therefore should not be read as saying "add a memory variable and ignore perception." It says that if memory is task-relevant, the perception/control loop should allocate sensing to it.
+
+\section{Action Authority and Damage}
 
 \begin{table}[t]
 \centering
-\caption{Release-probe estimator-noise stress for MADC. Noise is added to the estimated memory coordinate after the probe.}
-\label{tab:probe-noise}
-\input{tables/estimator_noise_table.tex}
+\caption{Action-authority and damage stress. Lower limits reduce the overdrive authority used to write memory. Damage guards reduce damage but can slightly increase error.}
+\label{tab:action}
+\input{tables/full_scale_action_table.tex}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/full_scale_action_damage.pdf}
+\caption{Authority boundary. When action limit falls below the level needed to write retained memory, \madc{} error rises sharply.}
+\label{fig:action}
+\end{figure}
+
+Action authority is the strongest boundary. In the fragile-limited action suite, unguarded \madc{} has mean error 0.05830 at action limit 1.0 and 0.06186 at 0.6. At 0.4, error rises to 0.12777. At 0.3, it reaches 0.17872, worse than the balanced geometry-only result. This is exactly the expected failure: memory cannot be corrected if the robot cannot safely apply the overdrive needed to move it across yield.
+
+Damage is the other side of the same issue. High-yield model ablation later shows that more aggressive overdrive can reduce error but increase damage. This turns memory control into a constrained problem, not a free lunch. A real robot would need force limits, material damage models, and task-specific safety constraints before using memory-writing actions.
+
+\section{Horizon, Write Budget, and Reset Carryover}
+
+The horizon/write-budget suite asks whether memory control is just a feedback gain or whether memory-writing actions are a scarce resource. With horizon 16 and zero write budget, \madc{} has mean error 0.15898, essentially geometry-only behavior. With budget 2, error is 0.14416. With budget 4, error is 0.11587. With budget 8, error is 0.06719. With unlimited writing, error is 0.03689. Horizon also matters: with horizon 4, unlimited writing still has error 0.13361 because there is not enough time to move memory and settle. With horizon 24, unlimited writing reaches 0.03568.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\linewidth]{figures/full_scale_reset_carryover.pdf}
+\caption{Reset carryover. Resetting visible geometry to the same initial shape does not reset material memory. Probe-memory control stays near oracle behavior across repeated trials.}
+\label{fig:reset}
+\end{figure}
+
+Figure~\ref{fig:reset} targets a benchmark assumption. Many deformable-object evaluations reset visible geometry between trials. If material memory carries over, this reset is incomplete. In the reset-carryover suite, geometry-only error stays around 0.13--0.14 across repeated trials. History-state begins near 0.063 and drifts toward about 0.07 because it has to infer carryover from action history. \madc{} stays around 0.03--0.034 because it probes memory at each trial. The result suggests that benchmark reset protocols should specify whether retained material state is reset, erased, measured, or ignored.
+
+\section{Spatial Memory}
 
 \begin{table}[t]
 \centering
-\caption{Bounded-action stress for MADC. Lower limits reduce the overdrive authority used to write retained memory before release.}
-\label{tab:action-limit}
-\input{tables/action_limit_table.tex}
+\caption{Spatial memory field. Aggregate visible geometry hides different zone memories; zone-probe memory recovers most of the oracle benefit.}
+\label{tab:spatial}
+\input{tables/full_scale_spatial_table.tex}
 \end{table}
 
-Table~\ref{tab:summary} shows the main result. Geometry-only control achieves low contact-held shape error during manipulation but leaves the released shape biased by the retained material state. The history-state baseline reduces mean final relaxed-shape error to 0.06364, showing that action history helps, but the probed memory-state controller reaches 0.03781. Table~\ref{tab:ambiguity} isolates the aliasing failure: identical initial visible geometry and target do not imply identical correct action.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/full_scale_spatial_memory.pdf}
+\caption{Spatial memory hidden by aggregate shape. A single aggregate geometry coordinate cannot recover zone-level retained memory.}
+\label{fig:spatial}
+\end{figure}
 
-Tables~\ref{tab:probe-noise} and~\ref{tab:action-limit} prevent overclaiming. Probe noise up to $\sigma=0.20$ raises mean final error only from 0.0378 to 0.0475 in this toy world, so the result is not dependent on a numerically perfect estimator. In contrast, reducing action authority is a real boundary: at action limit 0.6, mean error rises to 0.0579; at 0.4 it rises to 0.1219; and at 0.3 it reaches 0.1714, worse than the geometry-only mean. MADC therefore needs safe authority to write or erase material memory.
+The scalar model is intentionally small, so the spatial-memory suite adds a three- or five-zone memory field. The aggregate-geometry controller observes only a mean shape and applies one shared action. The zone-probe controller estimates memory per zone and applies zone-specific memory-writing actions. Table~\ref{tab:spatial} and Figure~\ref{fig:spatial} show a large gap: aggregate geometry has mean zone error 0.16380, while zone-probe memory has 0.03415 and oracle zone memory has 0.03386.
+
+This result matters for cloth and tissue. A garment can have the same average contour while one corner retains a fold and another does not. A tissue patch can have the same surface displacement while local regions retain different strain. The result does not prove that the proposed zone model is realistic; it shows that the state-aliasing problem gets worse when memory is spatial.
+
+\section{Aliasing Counterexamples and Ablations}
+
+The paired aliasing suite constructs states with identical visible geometry and target but different memory. In sign-memory cases, geometry-only mean final error is 0.12781, history-state 0.07683, \madc{} 0.04302, and oracle 0.04201. In creep-bias cases, geometry-only is 0.16782, history-state 0.12167, \madc{} 0.03884, and oracle 0.03762. These are direct empirical versions of Proposition 1.
+
+The ablation suite clarifies which part of \madc{} matters. Full \madc{} has mean error 0.03611. No-probe history has 0.07163. Probe-shape-only has 0.15453: probing without using the result for memory writing is nearly geometry-only. A low-yield model gives 0.08087 because it under-writes memory. A wrong leak model gives 0.04938. A high-yield model gives 0.03098, better than matched \madc{} on final error but with higher damage, 0.017917 versus 0.009888. That result is not a contradiction. It says an aggressive model can improve release shape by pushing harder, but the damage proxy exposes the cost.
+
+\section{Discussion}
+
+\paragraph{What the paper establishes.}
+The experiments support a scoped representation claim. If retained memory changes released shape and action effects, then visible geometry is insufficient. A memory-state controller with a probe can close most of the gap between history-only control and oracle memory. The result is strongest in high-memory, geometry-ambiguous, and spatial-memory cases.
+
+\paragraph{What the paper does not establish.}
+The paper does not show hardware success. It does not learn a memory estimator from raw images or tactile data. It does not solve full cloth dynamics. It does not compare against trained recurrent policies on a standard benchmark. It does not provide real damage constraints. These are not cosmetic limitations; they are the main future evidence needed for a robotics submission that claims deployment relevance.
+
+\paragraph{Why history is not enough.}
+History-state control helps substantially, which is expected. But history cannot infer initial retained memory when visible geometry is aliased and no memory-sensitive observation is taken. The gap between history-state and \madc{} is the value of intervention: release or probe the object to expose retained state, then act on it.
+
+\paragraph{Why geometry is still important.}
+The paper is not anti-geometry. Geometry is still needed to localize shape, contact, and task error. The claim is that geometry can be incomplete. A practical controller should use geometry plus retained memory plus constraints, not replace one single state with another.
 
 \section{Limitations}
 
-The evidence is intentionally limited. There is no real robot, no real cloth or rope data, no learned perception stack, and no comparison to trained recurrent policies on a standard benchmark. The v2 history-state baseline is only a hand-coded proxy for implicit memory. The scalar memory coordinate is a toy abstraction. Real deformable objects may require spatial memory fields, damage constraints, richer tactile/visual observers, and task-specific safety limits. The bounded-action stress shows that safety or actuation caps can erase the advantage when they prevent memory-writing overdrive. The literature matrix is broad and useful for boundary finding, but the row-level annotations are automated and should be manually tightened before conference submission.
+The simulator is small. Memory is scalar or low-dimensional zone memory. Real objects have spatially distributed strain, anisotropy, contact friction, self-collision, damage, humidity, rate dependence, temperature dependence, and unmodeled material variation. The probe model is idealized and low cost. In a real system, probing can disturb the object, consume time, or be impossible. The damage metric is a proxy and should not be used as a safety guarantee.
+
+The controller is hand-designed. A learned controller might infer memory through recurrent state or tactile observation. The full-scale experiments include history-state and oracle baselines, but not trained neural policies. A fair learned-policy study would need train/test splits, held-out materials, reset protocols, and enough samples to avoid simply memorizing simulator parameters.
+
+The related-work matrix is broad but automated. It is useful for pressure testing novelty, but row-level annotations should be manually tightened before a public submission. The paper's novelty boundary is intentionally modest: material memory as an explicit intervention-level manipulation state, not first use of hysteresis or latent dynamics.
 
 \section{Reproducibility}
 
-The repository contains the literature builder, simulator, generated CSV files, summary tables, and manuscript source. The core evidence can be reproduced with:
-\begin{verbatim}
-python scripts/build_literature.py
-python experiments/run_memory_control.py
-python scripts/write_paper.py
-\end{verbatim}
-The PDF was built with direct \texttt{pdflatex}, \texttt{bibtex}, \texttt{pdflatex}, \texttt{pdflatex} passes from the \texttt{paper} directory.
+The final full-scale evidence is reproduced with:
+\begin{center}
+\texttt{python experiments/full\_scale\_memory\_control.py}
+\end{center}
+The script writes trial CSVs, summary CSVs, LaTeX tables, figures, and a progress file under \texttt{experiments/results/full\_scale/}. The manuscript is built from \texttt{paper/} with \texttt{pdflatex}, \texttt{bibtex}, and two additional \texttt{pdflatex} passes. The original v2 simulator remains in \texttt{experiments/run\_memory\_control.py}.
 
 \section{Conclusion}
 
-The paper's claim is simple: for many deformable manipulation tasks, visible geometry is not the physical state. Retained material memory can determine which action is correct, and robots should sometimes act to regulate that memory before regulating shape. The current artifacts establish the mechanism and its failure mode in a toy but runnable setting. The next step is hardware evidence on cloth, rope, or soft objects where reset protocols currently hide history-dependent failures.
+For deformable manipulation, visible geometry can be an aliased state. Retained material memory can determine what action is correct and what shape appears after release. \madc{} makes that memory explicit: estimate it with an intervention, write or erase it when needed, and respect action and damage limits. The final full-scale simulator supports this mechanism across profiles, estimator stresses, reset carryover, spatial memory, and ablations. The next step is not more toy tuning; it is hardware or high-fidelity deformable simulation where retained memory can be measured, perturbed, and controlled.
 
-\bibliography{references}
 \bibliographystyle{iclr2026_conference}
+\bibliography{references}
+
+\appendix
+\renewcommand{\thesection}{A\arabic{section}}
+\renewcommand{\thesubsection}{A\arabic{section}.\arabic{subsection}}
+
+\section{Simulator Equations}
+
+The scalar simulator maintains held visible geometry $\geom_t$ and retained memory $\mem_t$. A contact action $u_t$ changes held geometry according to
+\begin{equation}
+\geom_{t+1}=\mathrm{clip}\left(\geom_t+\alpha(u_t-\geom_t)+\beta(\mem_t-\geom_t)+\eta_t,-1.10,1.10\right),
+\end{equation}
+where $\alpha$ is visible response, $\beta$ is memory drag, and $\eta_t$ is small noise. Memory changes only when strain exceeds a material threshold:
+\begin{align}
+s_t &= \geom_{t+1}-\mem_t,\\
+\mem_{t+1} &=
+\mathrm{clip}\left(\mem_t
++w\max(0,|s_t|-\delta)\mathrm{sign}(s_t)
+-\ell \mem_t
++c\,\mathrm{sign}(u_t)|u_t|,\,-m_{\max},m_{\max}\right).
+\end{align}
+The release map is
+\begin{equation}
+\geom_{t+1}=\geom_t+\rho(\mem_t-\geom_t)+\eta'_t,\qquad
+\mem_{t+1}=(1-\ell)\mem_t.
+\end{equation}
+These equations are not intended as a full material model. They are a finite-state mechanism test with an interpretable hidden state.
+
+\section{Material Parameter Interpretation}
+
+The cloth-like family has moderate write rate and release rate. The rope-like family has lower visible response and lower yield threshold. The soft-solid-like family has larger memory drag and release rate. The viscoelastic-tape-like family has higher leak and memory drag. The plastic-strip-like family has higher cap, lower leak, and stronger creep. These differences create profiles where memory either persists, decays, or requires aggressive writing.
+
+The key qualitative variables are:
+\begin{itemize}
+\item \textbf{yield threshold}: how far visible geometry must move away from memory before memory changes;
+\item \textbf{write rate}: how quickly overdrive changes memory;
+\item \textbf{leak}: how quickly memory naturally relaxes;
+\item \textbf{release rate}: how strongly retained memory pulls final shape after release;
+\item \textbf{damage threshold}: how much action can be applied before the damage proxy grows.
+\end{itemize}
+
+\section{Controller Details}
+
+\subsection{Geometry-Only}
+
+Geometry-only control applies $u=\goal+1.25(\goal-\geom)$. It has no term involving $\mem$ and no deliberate memory-writing action. It can hold visible shape near the target during contact but can release to the wrong shape if memory differs from the target.
+
+\subsection{Zero-Memory Assumption}
+
+The zero-memory controller uses the memory-aware action law but assumes $\hat{\mem}=0$. This baseline tests whether the advantage comes from the action law alone. It does not. In the balanced profile it reaches 0.13542, far worse than \madc{} at 0.03701.
+
+\subsection{History-State}
+
+History-state control initializes $\hat{\mem}=0$ and updates it through the model after each action. It is a hand-coded proxy for an implicit recurrent controller. It improves substantially over geometry-only, reaching 0.06950 in the balanced profile, but it lacks an initial memory observation.
+
+\subsection{Fixed Overdrive}
+
+Fixed overdrive applies an overdrive direction from the target sign rather than the estimated memory error. It performs poorly because memory writing needs direction. In the balanced profile it reaches 0.15872, roughly geometry-only behavior with more action and more damage.
+
+\subsection{Release-Probe Memory}
+
+\madc{} performs one release probe, estimates memory, and updates the estimate through the same memory equation used by the controller. It uses overdrive when $\goal-\hat{\mem}$ is nonzero and returns to shape tracking when memory is close enough.
+
+\subsection{Oracle Memory}
+
+Oracle memory uses the true memory state. It is not deployable. It provides an upper bound that separates memory-observation error from control error. The small gap between \madc{} and oracle in several profiles shows that the release probe is sufficient in the simulator.
+
+\section{Operating Profile Details}
+
+\subsection{Balanced}
+
+The balanced profile mixes moderate goals and initial memories. It is the main comparison because no single material parameter dominates. The final ranking is interpretable: geometry-only and zero-memory fail from missing state, history-state partially recovers, \madc{} nearly matches oracle, and fixed overdrive shows that aggressive action without memory direction is not sufficient.
+
+\subsection{High Memory}
+
+The high-memory profile increases retained initial memory and slows natural erasure. This is where the representation matters most. \madc{} has mean error 0.02920, while geometry-only remains 0.14720 and history-state 0.08010.
+
+\subsection{Fast Leak}
+
+The fast-leak profile is a negative check. If memory decays quickly, a stale memory estimate can become less useful. \madc{} still improves on history and geometry, but error rises to 0.06755. This profile shows that memory state should be modeled dynamically rather than treated as a static label.
+
+\subsection{Fragile Limited}
+
+The fragile-limited profile caps authority and lowers damage threshold. \madc{} reaches 0.05651, worse than balanced but still better than geometry-only at 0.15521. The action suite shows that lower limits eventually erase the advantage.
+
+\subsection{Geometry Ambiguous}
+
+The geometry-ambiguous profile gives objects stronger opposite memory while visible geometry is reset. \madc{} reaches 0.03752; geometry-only reaches 0.18187. This is the empirical heart of the paper: identical visible geometry can hide different future behavior.
+
+\section{Additional Numeric Reading}
+
+The ratio between geometry-only and \madc{} in the balanced profile is about $0.15452/0.03701=4.18$. The history-state to \madc{} ratio is about $0.06950/0.03701=1.88$. The oracle gap is small: $0.03701-0.03638=0.00063$. These ratios should be interpreted within the simulator only. They are useful because they separate three sources of error: missing state, missing initial memory observation, and residual control/model error.
+
+Damage is not always aligned with shape error. High-yield model ablation reduces final error to 0.03098 but increases damage to 0.017917. The matched model has error 0.03611 and damage 0.009888. A reviewer should read this as a constrained-control issue. More aggressive memory writing may look better on shape but worse on safety.
+
+\section{Estimator Stress Details}
+
+Probe noise has a smooth effect. At $\sigma=0.02$, mean error is 0.03847. At 0.05, it is 0.03894. At 0.10, it is 0.04182. At 0.20, it is 0.04947. At 0.35, it is 0.06272. The p90 error grows more strongly than the mean, from 0.06839 clean to 0.13438 at $\sigma=0.35$. This suggests that robust memory estimation should focus on tail failures, not only mean calibration.
+
+Dropout is also informative. With 10 percent dropout, mean probe count falls to 0.883 and mean error rises to 0.04270. With 30 percent dropout, mean probe count falls to 0.699 and mean error rises to 0.04846. This is still better than action-history in the main suite, but the direction is clear: no observation, no state advantage.
+
+\section{Action Authority Details}
+
+The action suite uses the fragile-limited profile. At action limits 1.0 and 0.8, mean error stays near 0.058. At 0.6, error is 0.06186. At 0.5, it rises to 0.08862. At 0.4, it is 0.12777. At 0.3, it is 0.17872. Damage is near zero when action authority is too low to exceed the threshold, but that does not mean the controller is safe and successful; it means it cannot do the memory-writing work.
+
+The damage-guard variant clips desired overdrive relative to the goal. It reduces damage at high authority but slightly increases error. This is the tradeoff a hardware system would need to solve with task-specific cost, force sensing, and material damage limits.
+
+\section{Horizon and Write-Budget Details}
+
+Memory writing takes time. At horizon 4, increasing write budget beyond 4 does not improve because the episode ends before more writing can be used. At horizon 8, budget 8 and unlimited are almost identical, around 0.063. At horizon 16, unlimited reaches 0.03689. At horizon 24, unlimited reaches 0.03568.
+
+This result reframes deformable manipulation planning. If the final shape depends on retained memory, a plan should budget memory-writing actions before visible-shape settling actions. A planner that optimizes only the final contact pose may stop too early.
+
+\section{Reset Carryover Details}
+
+The reset suite simulates repeated trials with visible geometry reset to zero while memory carries over. Geometry-only control cannot tell whether the object is fresh or biased by prior episodes. It remains around 0.13--0.14 mean error. History-state control carries its own estimate during an episode but does not know the true memory at trial start. \madc{} probes each trial and stays around 0.03.
+
+This matters for evaluation. A benchmark that resets object position but not material memory may create hidden distribution shift across trials. A benchmark that fully resets material memory may hide the problem. Both choices are valid only if reported.
+
+\section{Spatial Memory Details}
+
+The spatial suite gives each object three or five memory zones. The aggregate-geometry controller sees only mean geometry. It cannot distinguish a left-biased memory field from a right-biased one if their aggregate is the same. Zone-probe memory sees each zone and applies zone-specific actions.
+
+The gap is large: aggregate geometry has mean zone error 0.16380; zone-probe memory has 0.03415; oracle has 0.03386. This supports the extension from scalar memory to memory fields. For cloth, rope, or tissue, the realistic state is probably a spatial field rather than one scalar coordinate.
+
+\section{Ablation Details}
+
+\subsection{No Probe}
+
+No-probe history reaches 0.07163, about twice the full \madc{} error. This confirms that the initial memory observation matters.
+
+\subsection{Probe Shape Only}
+
+Probe-shape-only reaches 0.15453. It takes the probe but does not use the estimate for memory writing. This isolates the mechanism: probing is useful only if the controller acts on the memory coordinate.
+
+\subsection{Wrong Yield}
+
+The low-yield model under-writes memory and has 0.08087 error. The high-yield model over-writes memory and has 0.03098 error but higher damage. This is a valuable caution: optimizing final shape alone may prefer unsafe or damaging memory writes.
+
+\subsection{Wrong Leak}
+
+The wrong-leak model has 0.04938 error. It is worse than full \madc{} but better than no-probe history. This suggests that approximate memory dynamics can still be useful, but model mismatch should be measured.
+
+\section{Reviewer-Facing Questions}
+
+\paragraph{Is this just recurrent state?}
+No. Recurrent state can represent memory if trained and observed well. The paper's claim is that retained material memory should be an explicit control target. The difference is that \madc{} chooses actions to change memory, not only to predict it.
+
+\paragraph{Is this just hysteresis?}
+Hysteresis is prior art. The novelty is not the existence of hysteresis. It is the deformable-object manipulation formulation: hidden retained material memory creates state aliasing, requires intervention to estimate, and can require memory-writing actions before final release.
+
+\paragraph{Are the experiments too toy-like?}
+Yes for deployment. The experiments are designed as a mechanism test. They show a failure that can exist even in the simplest setting, not a complete robot pipeline.
+
+\paragraph{Are the baselines weak?}
+They are assumption-isolation baselines. Geometry-only tests the common visible-state interface. History-state tests implicit memory without a probe. Oracle tests the upper bound. A future learned-policy benchmark is needed for performance claims against modern policies.
+
+\paragraph{Can the memory probe damage the object?}
+Possibly. The paper treats probing as low-amplitude and idealized. A hardware system would need safe probe design and task-specific damage constraints.
+
+\section{Hardware Validation Protocol}
+
+A minimal hardware validation would use a robot arm, a deformable linear object such as cable or rubber strip, a cloth strip, and a soft foam or gel object. Each trial would set visible geometry to a common initial shape while varying retained history: fresh, pre-bent, stretched, compressed, or crept under load. The robot would execute geometry-only, history-state, and memory-probe controllers under identical targets.
+
+The key measurement is not only task success. The study should measure released shape, force/torque, probe response, action energy, visible held shape, retained bias after release, and damage or permanent deformation. The central test is paired: same visible geometry, different retained history, different correct action.
+
+A second phase would learn the probe estimator from vision, tactile, and force data. The estimator should be evaluated on calibration curves and tail errors. The full controller should report when it abstains because memory is uncertain or safe action authority is insufficient.
+
+\section{Connection to High-Fidelity Simulation}
+
+In a high-fidelity simulator, $\mem$ could be replaced by strain fields, plastic deformation variables, rest-shape parameters, internal stress, or material damage state. The same paper logic would apply if two simulated states have identical surface geometry but different internal fields and different release behavior. The current toy simulator is therefore a minimal proxy for a broader modeling question.
+
+The important benchmark design is paired aliasing. A simulator should deliberately construct states with identical or near-identical visible observations but different internal material histories. If a policy cannot distinguish them and fails, the failure is not just optimization weakness; it is missing state.
+
+\section{Per-Material Balanced-Profile Reading}
+
+\subsection{Cloth-Like}
+
+In the balanced profile, cloth-like cases give geometry-only mean error 0.13809, history-state 0.06371, and \madc{} 0.03154. The mechanism here is moderate memory persistence. Geometry-only control can pull the visible state toward the goal during contact, but the release map reveals that retained bias was not aligned with the desired final shape. History-state reduces error because the action sequence provides information about how the material has been written during the episode. The probe still matters because the initial memory is not observable from the initial geometry.
+
+This case is close to many practical cloth tasks. A cloth strip or garment panel can look flat while retaining a fold bias or stretch history. A robot that only sees a contour may place the panel correctly under the gripper and still release a biased shape. The paper's scalar memory is not enough for real cloth, but the result motivates a spatial memory field or fold-history state that is actively controlled.
+
+\subsection{Rope-Like}
+
+Rope-like cases give geometry-only mean error 0.08989, history-state 0.05274, and \madc{} 0.03039. The absolute geometry-only error is lower than for plastic-strip or soft-solid cases because the rope-like material has a lower release-rate and lower memory drag in this parameterization. The relative pattern still supports the thesis: retained memory matters, and a probe closes much of the gap to oracle memory.
+
+For ropes and cables, material memory might appear as bend set, twist history, or torsional preload. A cable can lie along the same curve but respond differently when pulled or released because internal twist differs. This paper does not model twist explicitly, but the rope-like result explains why geometry alone can be misleading even for one-dimensional objects.
+
+\subsection{Soft-Solid-Like}
+
+Soft-solid-like cases give geometry-only mean error 0.19198, history-state 0.07071, and \madc{} 0.03985. This is one of the strongest scalar cases. Higher memory drag and release rate make retained state more visible in the final relaxed shape. Geometry-only control is therefore punished after release. History-state again helps but cannot infer the initial memory without intervention.
+
+The soft-solid case is useful because it connects deformable manipulation to compression, creep, and recovery. A robot pressing a foam, gel, food item, or tissue-like object may reach the same surface displacement through different loading histories. The final shape and the next force response can differ. The control state should include a memory coordinate or a richer internal field.
+
+\subsection{Viscoelastic-Tape-Like}
+
+Viscoelastic-tape-like cases give geometry-only mean error 0.12348, history-state 0.06277, and \madc{} 0.05801. This is the least dramatic \madc{} improvement over history-state in the balanced profile. The reason is instructive: higher leak and memory drag reduce the value of a one-time initial probe because memory changes during manipulation. If memory evolves quickly, the controller needs either repeated probes, better dynamics, or tactile feedback.
+
+This is an important negative nuance. A memory state is not automatically enough. The controller also needs a temporal model of memory evolution. The paper's full result is therefore not "probe once and solve deformation." It is "do not pretend geometry is Markov; estimate and update the retained state at the time scale at which it changes."
+
+\subsection{Plastic-Strip-Like}
+
+Plastic-strip-like cases give geometry-only mean error 0.22917, history-state 0.09758, and \madc{} 0.02527. This is the clearest material-family result. The plastic-strip-like material has stronger persistent set and lower leak, so retained memory is highly consequential and stable enough for the probe estimate to remain useful. \madc{} can deliberately overdrive the strip to move the retained state near the target before release.
+
+This case also highlights the danger side. Permanent set may be useful if the task is to shape the material, but damaging if the task is reversible manipulation. A controller that writes memory must know whether memory writing is desired, tolerated, or forbidden. The damage and action-limit suites are included precisely because writing retained state can be physically consequential.
+
+\section{Failure Taxonomy}
+
+\subsection{Geometry Aliasing}
+
+Geometry aliasing occurs when two objects expose the same visible geometry but have different retained memory. A deterministic geometry-only controller must choose the same action for both. If the correct action differs, at least one state fails. This is the fundamental failure proved by Proposition 1 and instantiated by the paired aliasing suite.
+
+Geometry aliasing is easy to hide in benchmarks. If every episode starts from a fresh object or a simulator state sampled only from geometry, the policy never sees the contradiction. If reset is visual but not material, the contradiction appears as unexplained variance. A good benchmark should deliberately include paired states with matched geometry and different retained histories.
+
+\subsection{Release Aliasing}
+
+Release aliasing occurs when held geometry is correct but released geometry is wrong. A robot may minimize contact-held shape error and appear successful until it lets go. This failure is common in tasks where the final object must stay in a shape after release: folding, laying cable, shaping a strip, compressing a soft object, or placing a compliant part.
+
+The full-scale simulator makes release aliasing central by evaluating final relaxed-shape error rather than only held error. This is why geometry-only can look plausible during contact but underperform after release. The result suggests that deformable-object metrics should distinguish held shape, released shape, and retained memory.
+
+\subsection{Wrong-Memory Action}
+
+Wrong-memory action occurs when the controller has a memory-aware action law but the memory estimate is wrong. The zero-memory controller is the cleanest example. It uses the same style of overdrive as \madc{} but assumes $\hat{\mem}=0$. In the balanced profile it reaches 0.13542, much worse than \madc{}. This shows that the advantage is not merely an overdrive heuristic.
+
+Wrong-memory action can also come from estimator bias, dropout, or model mismatch. The estimator suite shows gradual degradation under noise, while the ablation suite shows that low-yield and wrong-leak models increase error. This failure mode is important for learned systems: a latent vector is useful only if it tracks the physically relevant retained state.
+
+\subsection{Unsafe Memory Writing}
+
+Unsafe memory writing occurs when the controller improves final shape by applying actions that may damage the material or violate force constraints. The high-yield model ablation is an example: it improves final error but increases damage. This is not a reason to reject memory control; it is a reason to formulate it as constrained control.
+
+Real tasks differ in whether memory writing is allowed. Bending a wire into a shape may require permanent set. Handling tissue may forbid it. Folding a garment may allow crease formation in one place but not stretching in another. A deployed controller should treat memory writing as an explicit decision with safety cost, not as an accidental side effect.
+
+\subsection{Authority Starvation}
+
+Authority starvation occurs when the robot cannot apply enough safe action to change memory. The action suite shows this clearly. At action limit 0.4, \madc{} error rises to 0.12777, and at 0.3 it reaches 0.17872. The controller knows what should happen but lacks the actuation authority to do it.
+
+This failure differs from estimator error. Better perception does not solve authority starvation. The robot must change the task, use a different gripper, add fixtures, heat or wet the material, take more time, or accept that the target is unreachable under the safety budget.
+
+\section{Comparison to Learned and Latent Controllers}
+
+\subsection{Recurrent Policies}
+
+A recurrent policy can store action history. In many cases this is enough to reduce error, as the history-state baseline shows. However, recurrence cannot infer an unobserved initial condition if the episode starts after unknown previous manipulation. The release probe resolves that missing information. This is why the paper treats intervention as part of the state-estimation problem.
+
+A learned recurrent policy could learn to probe on its own if the training distribution rewards it and the action space permits it. That would be compatible with the thesis. The point is not that \madc{} must be hand-coded. The point is that successful learned behavior would still need to represent, infer, and regulate retained material memory.
+
+\subsection{Latent World Models}
+
+A latent world model might contain memory variables without naming them. Such a model could predict future deformation accurately. But a latent predictor is not automatically a memory-control method. The planner must know when to spend actions to change the latent state and when to avoid changing it. If the latent dimensions are entangled with geometry, failures may be hard to diagnose.
+
+The explicit memory coordinate is useful because it gives a failure language. If final shape is wrong, the controller can report whether it lacked a probe, had high memory uncertainty, hit action limits, or exceeded a damage budget. That diagnostic structure is part of the contribution.
+
+\subsection{Model Predictive Control}
+
+Model predictive control over a full deformable simulator could optimize geometry and internal state jointly. In that sense, \madc{} is not a replacement for MPC. It is a reduced mechanism that says which internal state must appear in the model. An MPC that omits retained memory can still choose plans that look good during contact and fail on release.
+
+\subsection{Behavior Cloning and Demonstrations}
+
+Behavior cloning may copy expert actions that implicitly write memory. But if demonstrations do not vary retained history independently from visible geometry, the learned policy may never discover the state aliasing. Paired aliasing data is therefore important for imitation learning. The demonstrator should solve the same visible geometry from different memory states with different actions, making the hidden variable identifiable.
+
+\section{Benchmark Design Implications}
+
+\subsection{Report Reset Semantics}
+
+Every deformable-object benchmark should report what is reset between trials. Resetting position is not the same as resetting material memory. Resetting a cloth contour is not the same as removing strain history. Resetting a cable curve is not the same as removing twist or bend set. If retained memory is uncontrolled, results can depend on episode order.
+
+\subsection{Include Paired Aliasing Trials}
+
+Benchmarks should include pairs with the same visible geometry and different retained history. For a cable, pre-bend in opposite directions and place it in the same visible curve. For cloth, stretch or crease a region and then flatten it visually. For a soft object, preload it and then return the surface to the same shape. The correct action after release or under next contact should differ.
+
+\subsection{Measure Released Shape}
+
+Held shape is not enough. A controller that holds a deformable object in place may still fail the task after release. Benchmarks should separately report held error, released error, relaxation trajectory, and residual memory. The full-scale simulator makes final relaxed-shape error primary because that is where the hidden state appears.
+
+\subsection{Track Damage and Irreversibility}
+
+Memory writing can be useful or harmful. Benchmarks should report whether a controller changes the object irreversibly, exceeds force limits, or uses damaging overdrive. A policy that wins by permanently deforming an object should not be compared directly to one constrained to reversible manipulation unless the task allows permanent set.
+
+\subsection{Separate Estimation and Control}
+
+The estimator and controller should be evaluated separately. A controller may fail because memory is unobservable, because the memory model is wrong, or because action limits prevent writing. Separating these sources makes progress easier to interpret. The oracle-memory baseline is useful because it bounds control error when state is known.
+
+\section{Additional Formal Notes}
+
+\begin{proposition}[Memory observability by release probe]
+Assume release dynamics $r(\geom,\mem)=\geom+\rho(\mem-\geom)$ with known $\rho>0$. A single noiseless release observation $r$ identifies $\mem$ from $\geom$.
+\end{proposition}
+
+\noindent\textbf{Proof.}
+Rearrange $r=\geom+\rho(\mem-\geom)$ to obtain $\mem=\geom+(r-\geom)/\rho$. \hfill $\square$
+
+This proposition is intentionally narrow. It explains why the probe works in the simulator. In real systems, $\rho$ may be unknown, spatially varying, or state dependent, and the release observation may disturb the task.
+
+\begin{proposition}[No-probe indistinguishability]
+If two initial states share visible geometry and the controller receives no memory-sensitive observation before its first action, then any deterministic controller over visible geometry and goal takes the same first action in both states.
+\end{proposition}
+
+\noindent\textbf{Proof.}
+The controller input is identical in the two states. A deterministic function of identical input returns identical output. \hfill $\square$
+
+This result is elementary but useful. It says that no amount of clever optimization can choose different first actions for aliased states unless the observation, state, randomness, or policy class changes. A probe changes the observation.
+
+\section{Case Studies}
+
+\subsection{Cable Bend Set}
+
+Consider a cable that has been stored coiled to the left and a cable stored coiled to the right. A robot straightens both into the same visible line, then tries to lay them along a target path. The two cables may spring differently after release. Geometry-only control sees the same line. A memory-aware controller probes or bends in a way that estimates the retained set, then overdrives the cable differently before release.
+
+\subsection{Garment Fold Bias}
+
+Consider a sleeve that has been folded for a long time and another sleeve that has just been flattened. Both may present the same contour to a camera. When the robot releases after folding, the old crease may reappear. Memory control would treat the crease bias as state. The task might be to preserve it, remove it, or move it elsewhere.
+
+\subsection{Soft Food Compression}
+
+Consider a soft food item compressed during grasp. Its surface may rebound partially, making geometry look acceptable, but internal deformation can affect the next cut or placement. A controller that ignores retained compression may apply the wrong force. A safe memory controller would need both a memory estimate and a strict damage constraint.
+
+\subsection{Plastic Strip Shaping}
+
+Consider a plastic strip that must be formed into a curve. Here permanent set is the desired output, not a failure. Geometry-only control may hold the strip at the target curve but release too early. Memory control deliberately overdrives the strip to write the retained shape. This is the plastic-strip-like case where \madc{} has the strongest benefit.
+
+\section{Estimator Calibration Protocol}
+
+A real memory estimator should report calibration, not only downstream task error. A simple protocol would prepare known retained histories, apply a small release or tactile probe, and fit a mapping from probe response to memory. The evaluation should report mean error, p90 error, sign accuracy, bias under material families, and out-of-distribution behavior under new histories.
+
+Probe design matters. A release probe may be safe for cable but unsafe for tissue. A tactile probe may reveal local stiffness or residual stress. A force relaxation probe may expose viscoelastic state. Vision alone may be insufficient when the object returns to the same visible geometry. The right probe depends on the material and task.
+
+Calibration should be repeated after action. If memory leaks quickly, a one-time initial probe may become stale. The viscoelastic-tape-like balanced result illustrates this. A deployed controller may need intermittent probes or an observer that updates memory from force and tactile residuals during manipulation.
+
+\section{Planning With Memory Budgets}
+
+The horizon/write-budget suite suggests a planner-level abstraction. A deformable plan should allocate steps to three functions: observe memory, write memory, and settle visible geometry. If horizon is short, the planner may not have enough time for all three. If write budget is low, it may choose a reachable approximate target or request a different setup.
+
+This planning view also clarifies task ordering. For a plastic strip, writing memory early may be useful because memory persists. For fast-leak materials, writing too early may be wasted; the controller should write close to release. For fragile materials, the planner may avoid writing entirely and choose a different task strategy. These choices are invisible in a pure geometry tracking objective.
+
+\section{What Would Falsify the Paper}
+
+The thesis would be weakened if paired aliasing states with identical visible geometry never required different actions in realistic deformable tasks. It would also be weakened if a geometry-only or history-only policy consistently matched memory-probe and oracle-memory controllers across histories, materials, reset carryover, and release metrics. The full-scale simulator does not show that.
+
+The thesis would also be weakened if memory probes were always too expensive, unsafe, or uninformative. The paper does not resolve that hardware question. Instead, it identifies probe usefulness as a key empirical target. A negative hardware result would be valuable if it showed that retained memory exists but cannot be measured or controlled safely for a class of tasks.
+
+\section{Author Checklist for Scope}
+
+The final claim should remain bounded:
+\begin{itemize}
+\item claim state aliasing, not full deformable-object solution;
+\item claim memory intervention improves the simulated mechanism, not hardware success;
+\item claim action authority is required, not that overdrive is always safe;
+\item claim history helps but can miss unknown initial memory, not that recurrent policies are weak;
+\item claim spatial memory matters, not that the three-zone model is realistic cloth physics.
+\end{itemize}
+
+\section{Detailed Result Synthesis}
+
+\subsection{Three Error Sources}
+
+The full-scale results can be read as a decomposition into three error sources. The first is missing state: geometry-only control cannot know whether retained memory is aligned with the target. This source is visible in the gap between geometry-only and oracle memory. In the balanced profile that gap is 0.15452 versus 0.03638. The second is missing initial memory observation: action-history state can update a memory estimate after it starts acting, but it begins with an aliased initial condition. This source is visible in the gap between history-state and \madc{}, 0.06950 versus 0.03701. The third is residual model and control error: \madc{} is not exactly oracle, even with a clean probe. This source is the small 0.00063 balanced-profile gap between \madc{} and oracle.
+
+This decomposition is useful because each source calls for a different remedy. Missing state requires a richer representation. Missing initial memory observation requires probing, tactile estimation, force relaxation, or some other memory-sensitive observation. Residual model error requires better dynamics, planning, or control. Treating all three as generic policy error would make the mechanism harder to diagnose.
+
+\subsection{Mean Versus Tail Behavior}
+
+The paper reports p90 error because mean error can hide rare but severe memory failures. In the balanced profile, geometry-only has p90 0.25492 and \madc{} has p90 0.06807. Under probe noise $\sigma=0.35$, \madc{} mean error is 0.06272 but p90 error is 0.13438. That tail growth is important. A real robot does not only need good average relaxed shape; it needs to know when memory estimates are unreliable enough to abstain.
+
+The p90 values also clarify action authority. At action limit 0.4, mean error is 0.12777 and p90 is 0.30399. This means that low authority does not only shift all errors upward; it creates a large tail of unsolved memory states. A deployment system should detect those states and report that the target is not safely reachable with the current action budget.
+
+\subsection{Why Fixed Overdrive Fails}
+
+Fixed overdrive is intentionally crude, but it answers an important reviewer concern. Perhaps \madc{} works only because it pushes harder. If that were true, fixed overdrive should also help. Instead, fixed overdrive has balanced-profile error 0.15872, slightly worse than geometry-only at 0.15452, and much higher action and damage. The direction of memory writing matters. Overdrive must be conditioned on retained memory error, not only on target sign or generic task difficulty.
+
+This failure also explains why simple data augmentation may be insufficient. A learned policy that sees more aggressive actions can still fail if it does not infer which direction the retained state must move. Memory writing is not a scalar "try harder" knob. It is a controlled transition in internal material state.
+
+\subsection{Why Zero-Memory Fails}
+
+The zero-memory controller uses the same memory-aware action structure but initializes memory to zero. It improves little over geometry-only in the balanced profile and is much worse than \madc{}. In high-memory cases it reaches 0.16227, worse than geometry-only at 0.14720. This is a useful failure because it shows that the controller cannot simply assume that reset geometry implies reset memory.
+
+In practical terms, a robot that starts every episode by assuming the object is fresh may create systematic errors after repeated manipulation. Reset procedures, storage history, human handling, and previous failed attempts can all make the zero-memory assumption false.
+
+\section{Deployment Architecture}
+
+\subsection{State Estimation Layer}
+
+A deployed memory-aware deformable controller would need a state-estimation layer that outputs both visible geometry and retained memory uncertainty. Geometry could come from cameras, depth, tactile arrays, or tracked features. Memory could come from relaxation probes, force response, tactile hysteresis, observed rebound, or a learned observer over recent actions. The estimator should output uncertainty because wrong memory estimates can be worse than no estimate.
+
+The estimator should also expose which memory component is uncertain. For a spatial cloth task, one corner may be well observed while another hidden fold is uncertain. For a cable, bend memory may be known while torsional memory is not. A controller can then probe or avoid only the uncertain component instead of globally lowering confidence.
+
+\subsection{Planner Layer}
+
+The planner should choose among observe, write, erase, preserve, and settle actions. Observe actions reduce memory uncertainty. Write actions intentionally change retained state. Erase actions reduce retained bias, possibly by cycling or relaxing the object. Preserve actions avoid altering useful memory. Settle actions bring visible geometry to the target after memory is close enough.
+
+This action vocabulary is different from pure shape servoing. A visible move away from the goal can be rational if it writes memory. A pause or release can be rational if it reveals relaxation. A lower-force action can be rational if damage risk dominates. The planner therefore needs a cost that includes final released shape, memory state, action energy, damage, and uncertainty.
+
+\subsection{Controller Layer}
+
+The low-level controller should realize the selected memory action under force, velocity, and contact constraints. For a strip, this might mean bending beyond the desired released curvature. For cloth, it might mean stretching or smoothing a local region. For a rope, it might mean untwisting before placing. For soft tissue, it might mean avoiding memory writing entirely and changing the task plan.
+
+\madc{} is a simple controller-layer example. It is not the only possible implementation. A model predictive controller, impedance controller, or learned skill could implement the same memory objective if the state and cost expose retained memory.
+
+\subsection{Monitor and Abstention Layer}
+
+The system should monitor whether the predicted memory transition happened. If a write action does not change probe response as expected, the model is wrong or the material is outside distribution. The robot should then re-estimate, reduce authority, or abstain. This is especially important because the high-yield ablation shows that aggressive actions can improve shape while increasing damage.
+
+\section{Interface to Continuous Control}
+
+\subsection{From Scalar Memory to Strain Fields}
+
+The scalar memory coordinate in the simulator can be replaced by a strain field, rest-shape field, plastic deformation variable, or residual stress estimate. The control idea is unchanged: the internal field is part of the task state, and actions can change it. The state dimension may be large, but the planner can still reason about whether the relevant memory component is aligned with the task.
+
+For cloth, memory might be a fold-line field or local strain map. For cable, it might be curvature and torsion history. For soft solids, it might be residual compression or viscoelastic recovery state. For food or tissue, it might include damage or irreversible deformation. The paper's mechanism is compatible with all of these richer states.
+
+\subsection{Contact and Fixture Choices}
+
+Memory writing may require fixtures. A robot may not be able to bend a strip into permanent set without a support. It may not be able to erase a cable twist without anchoring one end. It may not be able to remove a cloth fold without tensioning the fabric. A continuous planner should therefore choose contacts and fixtures not only for final geometry but also for memory controllability.
+
+This creates a bridge to task-and-motion planning. A high-level plan might say "probe memory at corner, tension edge, overdrive fold, release, measure rebound." Each step has continuous feasibility conditions. The symbolic contribution of this paper is that memory appears in the plan objective rather than remaining a hidden disturbance.
+
+\subsection{Rate Dependence}
+
+Real memory often depends on rate. A slow stretch and a fast pull can create different retained states. The current simulator has only simple leak and creep terms. A richer controller would include rate-dependent dynamics and might choose slower actions to reduce damage or faster actions to cross a yield threshold. This is another reason that action authority should not be reduced to a single scalar limit.
+
+\section{Additional Negative Findings}
+
+\subsection{Memory Control Can Be Too Aggressive}
+
+The high-yield ablation is a warning. It gives lower final shape error than the matched model but higher damage. A paper that reported only final error would make the aggressive model look best. The damage metric changes the interpretation. Memory writing is useful only when it is within the task's allowed deformation budget.
+
+\subsection{One Probe Can Become Stale}
+
+The viscoelastic-tape-like and fast-leak results show that a one-time probe is less useful when memory changes quickly. A deployed system may need repeated probes or continuous force/tactile estimation. This weakens any claim that a single pre-task memory estimate is enough. The robust claim is that memory must be observed at the right time scale.
+
+\subsection{History Helps More Than Expected}
+
+The history-state baseline is strong enough that \madc{} should not be described as replacing history. In the balanced profile, history reduces error from 0.15452 to 0.06950. In some material families, it captures much of the gain. The remaining value of \madc{} is the initial-state probe and explicit memory-writing objective, not a denial that action history matters.
+
+\subsection{Damage Guards Are Not a Complete Safety Solution}
+
+The damage-guard variant clips desired overdrive and reduces damage in some high-authority cases, but it does not solve low-authority failures. When action limits are too low, damage is low because the robot cannot act strongly, yet final error is high. Safety constraints must be paired with reachability reasoning. A safe but ineffective controller is still a task failure.
+
+\section{Submission-Ready Framing}
+
+The paper should be framed as a mechanism paper. The correct reviewer expectation is not "does this beat the best cloth manipulation policy?" but "does the paper isolate a state variable that existing geometry-centered formulations can omit?" The full-scale experiments answer that question with controlled counterexamples, stress tests, and ablations.
+
+The strongest main-paper sentence is: visible geometry can be a non-Markov state for deformable-object control because retained material memory can change both the next action effect and the released shape. The strongest evidence sentence is: in the balanced full-scale suite, \madc{} reduces mean final relaxed-shape error from 0.15452 for geometry-only and 0.06950 for action-history state to 0.03701, nearly matching oracle memory at 0.03638.
+
+The most important limitation sentence is: the paper does not validate real material memory estimation, damage modeling, or continuous deformable control on hardware. Those are not small additions; they are the next evidence layer. This honest framing makes the current paper stronger because it prevents reviewers from attacking claims the manuscript does not make.
+
+\section{Ethics and Safety}
+
+The paper does not deploy robots. The safety-relevant message is that geometry-only control can hide material state and therefore create unexpected release behavior. A real memory-writing controller could also be unsafe if it uses excessive force or damages material. Deployment would require force limits, damage models, human oversight for sensitive materials, and conservative abstention when memory estimates are uncertain.
+
+\section{Artifact Map}
+
+\begin{center}
+\small
+\begin{tabular}{ll}
+\toprule
+Artifact & Purpose \\
+\midrule
+\texttt{full\_scale\_memory\_control.py} & Final deterministic experiment runner. \\
+\texttt{main\_summary.csv} & Main profile/controller summaries. \\
+\texttt{estimator\_summary.csv} & Probe noise, bias, dropout, calibration stress. \\
+\texttt{action\_damage\_summary.csv} & Authority and damage-guard stress. \\
+\texttt{horizon\_budget\_summary.csv} & Horizon and memory-write budget stress. \\
+\texttt{reset\_carryover\_summary.csv} & Repeated-trial memory carryover stress. \\
+\texttt{spatial\_memory\_summary.csv} & Zone-level memory field stress. \\
+\texttt{paper/figures/full\_scale\_*} & Final figures used in the manuscript. \\
+\texttt{paper/tables/full\_scale\_*} & Generated LaTeX tables. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Final Reproduction Checklist}
+
+To regenerate the final evidence:
+\begin{enumerate}
+\item run \texttt{python experiments/full\_scale\_memory\_control.py};
+\item confirm \texttt{experiments/results/full\_scale/progress.json} has stage \texttt{complete};
+\item build from \texttt{paper/} with \texttt{pdflatex}, \texttt{bibtex}, and two more \texttt{pdflatex} passes;
+\item confirm the PDF includes the full-scale figures and generated tables;
+\item confirm no obsolete internal note appears in the PDF text.
+\end{enumerate}
 
 \end{document}

@@ -1,9 +1,9 @@
 # Hostile Reviewer Response
 
-The current paper should be judged as a mechanism and counterexample, not as a deployment-ready deformable-manipulation system. The central claim is that visible geometry can be non-Markov when retained material memory changes future relaxed shape.
+We agree that the paper should not be read as a complete real-robot deformable manipulation system. The contribution is narrower: retained material memory can be a task-level state variable, and a robot may need to estimate and regulate it rather than treating it as process noise behind visible geometry.
 
-The v2 experiments make the main boundary sharper. Geometry-only control has mean final relaxed-shape error 0.14627. A no-probe history-state controller reaches 0.06364, showing that action history is useful. The release-probed memory-state controller reaches 0.03781, showing the value of estimating and deliberately regulating retained memory.
+The strongest final result is the balanced full-scale comparison. Geometry-only control has mean final relaxed-shape error 0.15452. Action-history state reaches 0.06950, showing that history helps. MADC release-probe memory reaches 0.03701, nearly matching oracle memory at 0.03638. This isolates the value of an initial memory-sensitive observation plus explicit memory-writing control.
 
-The release probe is not assumed perfect: with Gaussian probe noise, mean final error is 0.04752 at sigma 0.20 and 0.05891 at sigma 0.35. The more serious limitation is action authority. When the action limit is reduced, mean error rises to 0.12190 at limit 0.4 and 0.17138 at limit 0.3. This confirms that MADC requires safe memory-writing actions.
+The full-scale pass also adds hard boundaries. Probe noise sigma 0.20 gives mean error 0.04947, and 30% probe dropout gives 0.04846. Action authority is more severe: at action limit 0.4, mean error rises to 0.12777. Spatial memory shows the same state-aliasing problem at zone level: aggregate geometry has mean zone error 0.16380, while zone-probe memory reaches 0.03415.
 
-The paper still lacks hardware, learned perception, high-fidelity deformable physics, and trained recurrent-policy comparisons. A main-conference version needs those additions.
+The paper should therefore be judged as a mechanism and falsification protocol. A stronger future version would measure retained memory on real cloth, rope, cable, or soft objects; learn a memory estimator from vision/touch/force; compare against trained recurrent policies; and enforce real damage constraints.
