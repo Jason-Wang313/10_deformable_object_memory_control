@@ -1,0 +1,13 @@
+suite,condition,controller,n,mean_final_abs_error,median_final_abs_error,p90_final_abs_error,mean_memory_abs_error,mean_total_action,mean_damage,mean_probe_count,mean_write_steps
+estimator,bias_neg_0.10,release_probe_memory,840,0.0418,0.0408,0.07438,0.04629,7.64899,0.011014,1.0,9.401
+estimator,bias_pos_0.10,release_probe_memory,840,0.042,0.04102,0.07347,0.04625,7.67047,0.01096,1.0,9.46
+estimator,calib_high_1.20,release_probe_memory,840,0.04059,0.03779,0.06884,0.04464,7.69304,0.010843,1.0,9.443
+estimator,calib_low_0.80,release_probe_memory,840,0.03766,0.03324,0.07191,0.04241,7.69851,0.011388,1.0,9.777
+estimator,clean,release_probe_memory,840,0.03773,0.03494,0.06839,0.04223,7.6808,0.011003,1.0,9.67
+estimator,dropout_0.10,release_probe_memory,840,0.0427,0.03632,0.07546,0.04671,7.69756,0.010965,0.883,9.573
+estimator,dropout_0.30,release_probe_memory,840,0.04846,0.04048,0.08339,0.05234,7.71624,0.011016,0.699,9.464
+estimator,noise_0.02,release_probe_memory,840,0.03847,0.03542,0.0693,0.04266,7.67246,0.010975,1.0,9.633
+estimator,noise_0.05,release_probe_memory,840,0.03894,0.03614,0.06965,0.04313,7.68061,0.011022,1.0,9.592
+estimator,noise_0.10,release_probe_memory,840,0.04182,0.03702,0.07581,0.04612,7.65927,0.010949,1.0,9.436
+estimator,noise_0.20,release_probe_memory,840,0.04947,0.04261,0.08823,0.0534,7.59608,0.010938,1.0,9.142
+estimator,noise_0.35,release_probe_memory,840,0.06272,0.04776,0.13438,0.06641,7.51209,0.011245,1.0,8.86

@@ -1,27 +1,28 @@
 # Submission Attack Log
 
-## Paper 10: Material Memory As A State Variable
+## Paper 10: Material Memory as a State Variable for Deformable Object Control
 
-Date: 2026-06-12
-Decision: workshop-only / revise before main-conference submission
+Date: 2026-06-14
+Decision: final full-scale current-paper version
 
 ## Harsh Attacks
 
-1. The result is a scalar toy simulator, not real deformable manipulation.
-   - Response: kept the claim mechanistic; no hardware or benchmark claim is made.
-2. Learned recurrent policies might internalize memory.
-   - Response: added a no-probe history-state baseline. It improves over geometry-only but does not match probed memory-state control.
-3. The release probe may be unrealistically clean.
-   - Response: added probe-noise stress; mean error is 0.04752 at sigma 0.20 and 0.05891 at sigma 0.35.
-4. Memory-writing overdrive may be unsafe.
-   - Response: added bounded-action stress; mean error rises to 0.12190 at action limit 0.4 and 0.17138 at 0.3.
-5. Hysteresis and viscoelasticity are old ideas.
-   - Response: novelty is narrowed to task-level intervention on object material memory, not first treatment of hysteresis.
+1. The evidence is not hardware.
+   - Response: kept the claim as a state-aliasing and memory-control mechanism claim; hardware validation is explicitly future work.
+2. The simulator is simplified.
+   - Response: added five material families, five profiles, spatial memory, reset carryover, estimator stress, action authority, and ablations to broaden the mechanism test.
+3. Hysteresis is not new.
+   - Response: positioned novelty as task-level retained object memory with write/erase actions, not first hysteresis model.
+4. Learned recurrent policies may solve this.
+   - Response: included action-history state as a proxy and stated trained recurrent benchmarks remain future work.
+5. The probe estimator may be unrealistic.
+   - Response: added noise, bias, dropout, and calibration stresses and framed probing as an intervention target, not a deployed perception stack.
+6. Memory writing may damage objects.
+   - Response: added action/damage metrics and showed authority/damage boundaries.
 
 ## Remaining Non-Recoverable Weaknesses In This Pass
 
-- No hardware validation.
-- No real cloth, rope, tissue, or soft-solid dataset.
-- No trained recurrent-policy baseline on a standard benchmark.
-- No learned memory estimator.
-- Damage and safety constraints remain toy action caps.
+- No real robot or high-fidelity deformable physics evidence.
+- No learned vision/tactile/force memory estimator.
+- No trained recurrent-policy benchmark comparison.
+- Damage metric is only a proxy.

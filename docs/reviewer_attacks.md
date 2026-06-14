@@ -1,24 +1,20 @@
 # Reviewer Attacks
 
-## Likely Attacks And Honest Responses
-
-1. **This is just hysteresis compensation.** Response: hysteresis compensation is related and hostile; the defended novelty is object-level material memory as a task state that changes reachable manipulation outcomes, not merely actuator compensation.
-2. **The experiments are toy simulations.** Response: correct. The paper should be judged as a mechanism and counterexample paper unless hardware evidence is added.
-3. **Learned recurrent policies could internalize memory.** Response: possible; v2 adds a no-probe history-state proxy that reduces mean error to 0.06364 but remains worse than probed memory-state control at 0.03781. This is not a substitute for trained recurrent benchmark comparisons.
-4. **The memory variable is hand-designed.** Response: yes; that is intentional for isolating the physical mechanism. Real systems need richer observers.
-5. **The literature sweep is automated.** Response: yes. It is useful for boundary finding, but final related work should be manually tightened before submission.
-6. **No benchmark comparison.** Response: accepted. The contribution is not a benchmark result and should not be oversold.
-7. **Memory can be seen as another latent state.** Response: the paper must emphasize controllability and intervention tests: actions can write/erase memory, and identical geometry requires different actions.
-8. **The controller may overdrive and damage objects.** Response: v2 adds a bounded-action stress. MADC remains strong at action limit 0.8, degrades at 0.6, and loses the geometry-only advantage by action limit 0.3. Real deployment needs stress/damage constraints.
-9. **The release probe is unrealistically clean.** Response: v2 adds Gaussian probe-noise stress. Mean final error rises from 0.0378 clean to 0.0475 at sigma 0.20 and 0.0589 at sigma 0.35 in the scalar simulator.
-
-## Closest Hostile Titles From The Selected Bibliography
-
-- Keypoint-Based Planar Bimanual Shaping of Deformable Linear Objects Under Environmental Constraints With Hierarchical Action Framework
-- Robotic Manipulation of Sperm as a Deformable Linear Object
-- Real-to-Sim Deformable Object Manipulation: Optimizing Physics Models with Residual Mappings for Robotic Surgery
-- Review of soft fluidic actuators: classification and materials modeling analysis
-- Manipulating deformable objects by interleaving prediction, planning, and control
-- TWISTER Hand: Underactuated Robotic Gripper Inspired by Origami Twisted Tower
-- Embedded real-time objects hardness classification for robotic grippers
-- Soft Robotic Grippers
+1. **This is only a toy simulator.**
+   - Fair for deployment claims. The paper is positioned as a mechanism test for state aliasing and memory control, not as a hardware result.
+2. **Hysteresis and viscoelasticity are old.**
+   - Correct. The paper does not claim first hysteresis model; it claims retained object memory should be an explicit controllable manipulation state.
+3. **Learned recurrent policies could internalize memory.**
+   - Possible. The final pass includes an action-history baseline at 0.06950 mean error, but MADC reaches 0.03701 by probing initial memory. A trained recurrent benchmark remains future work.
+4. **A latent dynamics model could solve this.**
+   - Possibly, if it represents retained memory and plans actions that write or erase it. The explicit contribution is the intervention-level state/control formulation and failure tests.
+5. **The release probe is too clean.**
+   - The final pass adds probe noise, bias, dropout, and calibration stresses. MADC remains useful at sigma 0.20 and 30% dropout, but high noise degrades it.
+6. **The controller may damage objects.**
+   - Correct. The action/damage suite and high-yield ablation expose this boundary. Real deployment needs force, stress, and damage constraints.
+7. **Geometry is still necessary.**
+   - Agreed. The claim is geometry plus memory, not memory instead of geometry.
+8. **Spatial memory is more realistic than a scalar coordinate.**
+   - Agreed. The final pass includes a lightweight spatial memory suite where zone-probe memory strongly beats aggregate geometry.
+9. **The bibliography matrix is automated.**
+   - Correct. It is a hostile sweep and boundary aid, not a substitute for final manual related-work polish.

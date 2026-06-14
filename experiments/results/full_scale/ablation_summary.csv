@@ -1,0 +1,7 @@
+suite,condition,controller,n,mean_final_abs_error,median_final_abs_error,p90_final_abs_error,mean_memory_abs_error,mean_total_action,mean_damage,mean_probe_count,mean_write_steps
+ablation,full_madc,release_probe_memory,760,0.03611,0.03348,0.0647,0.04018,7.35028,0.009888,1.0,9.458
+ablation,high_yield_model,release_probe_memory,760,0.03098,0.02444,0.06668,0.03141,8.13347,0.017917,1.0,9.533
+ablation,low_yield_model,release_probe_memory,760,0.08087,0.08112,0.11842,0.08418,6.80536,0.006402,1.0,9.441
+ablation,no_probe_history,history_state,760,0.07163,0.06416,0.11763,0.07424,7.61266,0.009695,0.0,8.813
+ablation,probe_shape_only,probe_shape_only,760,0.15453,0.14184,0.25607,0.15678,5.71073,0.001445,1.0,0.0
+ablation,wrong_leak_model,release_probe_memory,760,0.04938,0.04381,0.09229,0.05335,7.12844,0.009786,1.0,8.595

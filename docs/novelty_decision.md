@@ -6,22 +6,24 @@
 
 ## Why This Survived The Hostile Sweep
 
-The 100-paper hostile set contains many works on cloth/rope manipulation, learned dynamics, tactile deformation estimation, FEM/differentiable simulation, and hysteresis compensation. The recurring gap is an intervention-level treatment of object memory: identical observed shapes with different retained strain/rest bias require different control actions, and a robot may need to spend actions to write or erase that hidden state before shape control is possible.
+The hostile set contains many works on cloth/rope manipulation, learned dynamics, tactile deformation estimation, FEM/differentiable simulation, and hysteresis compensation. The recurring gap is an intervention-level treatment of object memory: identical observed shapes with different retained strain/rest bias can require different control actions, and a robot may need to spend actions to write or erase that hidden state before shape control is possible.
 
 ## Central Mechanism
 
-Memory-Augmented Deformable Control (MADC): augment the deformable object state with a low-dimensional retained-memory coordinate, estimate it from action-conditioned relaxation, and choose actions that regulate both visible shape error and memory error. The minimal theory is a Markov repair: geometry-only state is non-Markov under hysteresis, while geometry plus memory restores a controlled transition model in the toy constitutive system.
+Memory-Augmented Deformable Control (MADC): augment the deformable object state with a retained-memory coordinate or field, estimate it from action-conditioned relaxation, and choose actions that regulate both visible shape error and memory error.
+
+## Final Evidence
+
+The final full-scale pass reports balanced mean final error 0.15452 for geometry-only control, 0.06950 for action-history state, 0.03701 for MADC, and 0.03638 for oracle memory. Spatial memory gives aggregate geometry 0.16380 mean zone error and zone-probe memory 0.03415.
 
 ## Paper Direction Rejected
 
 - A bigger vision policy: too close to existing learned deformable-manipulation work.
-- A benchmark only: useful, but forbidden and not mechanism-changing.
+- A benchmark only: useful later, but not mechanism-changing.
 - An uncertainty wrapper: does not identify why geometry is the wrong state.
 - An LLM planner: orthogonal to the physical mechanism.
 - Reinforcement learning: unnecessary for the core claim and too easy to confuse with policy search.
 
-## Evidence Required
+## Contribution Type
 
-1. A formal counterexample showing geometry-only control is non-Markov when material memory changes future response.
-2. A runnable simulator where identical visible states with different memory require different actions.
-3. A memory-aware controller that improves final shape error and reduces overshoot without relying on larger models, RL, or extra datasets.
+A full-scale simulation/mechanism paper with a formal non-Markov counterexample, a falsification protocol, and controlled evidence. Hardware and high-fidelity deformable simulation are the next evidence layer.

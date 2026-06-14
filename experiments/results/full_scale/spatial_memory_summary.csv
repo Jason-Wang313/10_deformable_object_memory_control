@@ -1,0 +1,4 @@
+suite,controller,n,mean_final_abs_error,median_final_abs_error,p90_final_abs_error,mean_memory_abs_error,mean_total_action,mean_damage,mean_probe_count,mean_write_steps
+spatial_memory,aggregate_geometry_only,780,0.1638,0.14771,0.24968,0.1657,16.9726,0.002065,0.0,0.0
+spatial_memory,oracle_zone_memory,780,0.03386,0.0311,0.05151,0.03663,25.54633,0.03877,4.0,32.019
+spatial_memory,zone_probe_memory,780,0.03415,0.03184,0.05098,0.03695,25.5574,0.038852,4.0,32.04

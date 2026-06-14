@@ -1,0 +1,19 @@
+{
+  "stage": "complete",
+  "main_rows": 21600,
+  "main_summary_rows": 30,
+  "aliasing_rows": 160,
+  "aliasing_summary_rows": 16,
+  "estimator_rows": 10080,
+  "estimator_summary_rows": 12,
+  "action_damage_rows": 9120,
+  "action_damage_summary_rows": 12,
+  "horizon_budget_rows": 13000,
+  "horizon_budget_summary_rows": 25,
+  "reset_carryover_rows": 6720,
+  "reset_carryover_summary_rows": 32,
+  "spatial_memory_rows": 2340,
+  "spatial_memory_summary_rows": 3,
+  "ablation_rows": 4560,
+  "ablation_summary_rows": 6
+}

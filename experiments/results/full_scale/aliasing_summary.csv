@@ -1,0 +1,17 @@
+suite,alias_case,controller,n,mean_final_abs_error,median_final_abs_error,p90_final_abs_error,mean_memory_abs_error,mean_total_action,mean_damage,mean_probe_count,mean_write_steps
+aliasing,branch_memory,geometry_only,10,0.13281,0.11482,0.27737,0.13569,5.65743,0.002945,0.0,0.0
+aliasing,branch_memory,history_state,10,0.08263,0.07351,0.13326,0.08314,7.51902,0.010986,0.0,8.4
+aliasing,branch_memory,oracle_memory,10,0.03943,0.04051,0.06576,0.04355,6.44668,0.012884,0.0,7.2
+aliasing,branch_memory,release_probe_memory,10,0.04119,0.0375,0.07611,0.04359,6.48197,0.013368,1.0,7.1
+aliasing,creep_bias,geometry_only,10,0.16782,0.13852,0.27302,0.16628,4.5618,0.000152,0.0,0.0
+aliasing,creep_bias,history_state,10,0.12167,0.10915,0.14416,0.12199,6.22687,0.006005,0.0,7.6
+aliasing,creep_bias,oracle_memory,10,0.03762,0.03221,0.06329,0.04203,5.14386,0.009564,0.0,8.1
+aliasing,creep_bias,release_probe_memory,10,0.03884,0.03576,0.06765,0.04108,5.32966,0.009809,1.0,8.0
+aliasing,near_zero_geometry,geometry_only,10,0.16396,0.14493,0.2602,0.16432,2.95672,0.0,0.0,0.0
+aliasing,near_zero_geometry,history_state,10,0.12887,0.1062,0.17344,0.12749,4.26659,0.004222,0.0,6.0
+aliasing,near_zero_geometry,oracle_memory,10,0.03075,0.0302,0.05016,0.03305,3.89373,0.004304,0.0,8.1
+aliasing,near_zero_geometry,release_probe_memory,10,0.03048,0.02815,0.05412,0.0327,4.17267,0.004679,1.0,8.0
+aliasing,sign_memory,geometry_only,10,0.12781,0.09611,0.27631,0.13161,6.06268,0.00491,0.0,0.0
+aliasing,sign_memory,history_state,10,0.07683,0.07628,0.13094,0.07937,7.97747,0.013888,0.0,8.8
+aliasing,sign_memory,oracle_memory,10,0.04201,0.03585,0.07159,0.04771,7.14923,0.015137,0.0,6.3
+aliasing,sign_memory,release_probe_memory,10,0.04302,0.03559,0.0783,0.04589,7.06291,0.015233,1.0,6.2

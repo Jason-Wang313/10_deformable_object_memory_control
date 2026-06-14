@@ -1,0 +1,13 @@
+suite,condition,controller,n,mean_final_abs_error,median_final_abs_error,p90_final_abs_error,mean_memory_abs_error,mean_total_action,mean_damage,mean_probe_count,mean_write_steps
+action_damage,limit_0.3_damage_guard_0.22,release_probe_memory,760,0.17985,0.15056,0.3775,0.18285,4.32374,0.0,1.0,13.947
+action_damage,limit_0.3_unguarded,release_probe_memory,760,0.17872,0.15379,0.37547,0.18169,4.37127,0.0,1.0,13.855
+action_damage,limit_0.4_damage_guard_0.22,release_probe_memory,760,0.12892,0.07433,0.30471,0.1326,5.38548,0.0,1.0,12.967
+action_damage,limit_0.4_unguarded,release_probe_memory,760,0.12777,0.07341,0.30399,0.1312,5.4423,0.0,1.0,12.837
+action_damage,limit_0.5_damage_guard_0.22,release_probe_memory,760,0.09083,0.05265,0.22473,0.09517,6.1573,3.4e-05,1.0,12.059
+action_damage,limit_0.5_unguarded,release_probe_memory,760,0.08862,0.04791,0.22684,0.09277,6.24594,4.2e-05,1.0,11.878
+action_damage,limit_0.6_damage_guard_0.22,release_probe_memory,760,0.0662,0.04599,0.14506,0.07079,6.66799,0.003248,1.0,11.363
+action_damage,limit_0.6_unguarded,release_probe_memory,760,0.06186,0.04136,0.14556,0.06617,6.79436,0.004467,1.0,11.082
+action_damage,limit_0.8_damage_guard_0.22,release_probe_memory,760,0.06282,0.04544,0.12976,0.06743,6.73895,0.004465,1.0,11.212
+action_damage,limit_0.8_unguarded,release_probe_memory,760,0.05842,0.04014,0.12854,0.06247,6.87736,0.006166,1.0,10.901
+action_damage,limit_1.0_damage_guard_0.22,release_probe_memory,760,0.06294,0.04504,0.12896,0.06761,6.74079,0.004462,1.0,11.22
+action_damage,limit_1.0_unguarded,release_probe_memory,760,0.0583,0.03985,0.13177,0.06247,6.87784,0.006171,1.0,10.908
