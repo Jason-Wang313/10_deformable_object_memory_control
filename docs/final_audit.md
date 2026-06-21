@@ -11,9 +11,11 @@
 9. **Stress evidence:** Probe noise sigma 0.20 gives MADC mean error 0.04947; 30% probe dropout gives 0.04846; action limit 0.4 gives 0.12777; spatial zone-probe memory reduces mean zone error from 0.16380 to 0.03415.
 10. **Biggest weaknesses:** No hardware validation; simplified material memory; no learned memory estimator; no trained recurrent-policy benchmark; safety/damage constraints are proxy metrics.
 11. **Paper-readiness judgment:** Final full-scale symbolic/simulation mechanism paper. It is submission-ready for the scoped state-aliasing and memory-control claim, with explicit residual risk for venues requiring hardware or high-fidelity deformable physics.
-12. **Exact Downloads PDF path:** `C:/Users/wangz/Downloads/10.pdf`
-13. **GitHub URL:** https://github.com/Jason-Wang313/10_deformable_object_memory_control
-14. **Final local manuscript target:** `paper/main.pdf` is temporary and should be removed after the verified Downloads copy is made.
+12. **Exact Downloads PDF path:** `C:/Users/wangz/Downloads/10.pdf` (25 pages, 402,304 bytes, SHA256 `4725EDD0D207DA11826D5417E9019E81192B06A9B9A344D31B2C36E7E60C1E95`)
+13. **VLA-style boxed-link audit:** 58 link annotations on pages `[(2, 49), (4, 2), (5, 4), (7, 3)]`; colors green = 49, red = 9, cyan = 0; all borders `(0, 0, 1)`.
+14. **Visual link audit:** pages 2, 4, 5, and 7 rendered after export; green citation/URL boxes and red internal-reference boxes are crisp and aligned.
+15. **GitHub URL:** https://github.com/Jason-Wang313/10_deformable_object_memory_control
+16. **Final local manuscript target:** `paper/main.pdf` is temporary and was removed after the verified Downloads copy was made.
 
 ## Final Full-Scale Pass
 
@@ -21,3 +23,12 @@ Checked: 2026-06-14
 Action: Added `experiments/full_scale_memory_control.py`, generated full-scale CSV/table/figure artifacts, rewrote the manuscript into a 25-page full version, and updated audit docs.
 Decision: Final current-paper version, bounded to the material-memory state/control mechanism claim.
 Reason: The artifact now has a large deterministic experiment suite, generated figures/tables, explicit ablations, estimator and authority boundaries, reset-carryover analysis, spatial-memory analysis, and a full manuscript. Remaining weaknesses require hardware, high-fidelity simulation, or learned-estimator evidence.
+
+## VLA-Style Link Hardening
+
+Checked: 2026-06-21
+Action: Added explicit VLA-style `\hypersetup` policy, rebuilt with `pdflatex`, `bibtex`, `pdflatex`, `pdflatex`, copied the final PDF to Downloads, and removed local `paper/main.pdf`.
+Decision: Final link styling matches the visible VLA-v4 role model.
+Downloads PDF: C:/Users/wangz/Downloads/10.pdf (25 pages, 402,304 bytes, SHA256 `4725EDD0D207DA11826D5417E9019E81192B06A9B9A344D31B2C36E7E60C1E95`)
+Link audit: 58 annotations on pages `[(2, 49), (4, 2), (5, 4), (7, 3)]`; green = 49, red = 9, cyan = 0; all borders `(0, 0, 1)`.
+Visual audit: rendered pages 2, 4, 5, and 7; boxes are crisp and aligned.

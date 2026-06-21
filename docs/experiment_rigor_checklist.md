@@ -13,6 +13,8 @@
 - [x] Spatial memory suite tests aggregate geometry versus zone-level memory.
 - [x] Ablations remove probe, write-overdrive use, and material-model accuracy.
 - [x] Generated CSV, figure, and LaTeX table artifacts are checked into the repo.
+- [x] Final Downloads PDF verified: 25 pages, 402,304 bytes, SHA256 `4725EDD0D207DA11826D5417E9019E81192B06A9B9A344D31B2C36E7E60C1E95`.
+- [x] Final VLA-style boxed-link audit verified: 58 annotations, green = 49, red = 9, cyan = 0, all borders `(0, 0, 1)`.
 - [ ] Real-robot experiment.
 - [ ] High-fidelity deformable simulation.
 - [ ] Learned vision/tactile memory estimator.

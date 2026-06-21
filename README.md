@@ -33,6 +33,15 @@ The final verified PDF target is:
 C:/Users/wangz/Downloads/10.pdf
 ```
 
+Current final export: 25 pages, 402,304 bytes, SHA256 `4725EDD0D207DA11826D5417E9019E81192B06A9B9A344D31B2C36E7E60C1E95`.
+
+VLA-style boxed-link verification:
+
+- Link annotations: 58 total on pages `[(2, 49), (4, 2), (5, 4), (7, 3)]`.
+- Annotation colors: green = 49, red = 9, cyan = 0.
+- Border widths: `(0, 0, 1)` for all link annotations.
+- Visual audit: rendered pages 2, 4, 5, and 7; green citation/URL boxes and red internal-reference boxes are crisp and aligned.
+
 `scripts/write_paper.py` is retained only as a fail-safe legacy marker; it must
 not be used to regenerate the final full-scale manuscript.
 
