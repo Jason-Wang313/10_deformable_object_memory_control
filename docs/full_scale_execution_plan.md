@@ -108,3 +108,14 @@ Target: at least 25 pages after PDF build, with the goal of a dense final manusc
 - Verify Downloads PDF page count and file size
 - Remove local `paper/main.pdf`
 - Commit, push, and verify `HEAD == @{u}` with clean status
+
+## Post-v3 VLA Link-Hardening Acceptance
+
+Checked: 2026-06-21
+
+- Explicit VLA-style `\hypersetup` policy is present in active `paper/main.tex`.
+- Final PDF remains 25 pages and is exported to `C:/Users/wangz/Downloads/10.pdf`.
+- Final export metadata: 402,304 bytes, SHA256 `4725EDD0D207DA11826D5417E9019E81192B06A9B9A344D31B2C36E7E60C1E95`.
+- Link inventory: 58 annotations on pages `[(2, 49), (4, 2), (5, 4), (7, 3)]`; green = 49, red = 9, cyan = 0; all borders `(0, 0, 1)`.
+- Visual audit rendered pages 2, 4, 5, and 7 and confirmed crisp, aligned green citation/URL boxes and red internal-reference boxes.
+- Local `paper/main.pdf` was removed after the canonical copy.

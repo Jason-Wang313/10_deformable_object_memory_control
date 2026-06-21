@@ -1,6 +1,6 @@
 # Child Status: 10_deformable_object_memory_control
 
-Stage: final full-scale pass complete pending final copy/commit checks
+Stage: VLA-style boxed-link hardening complete; final artifact exported and verified.
 
 Current facts:
 - `plan.md` was written first for the original artifact.
@@ -11,7 +11,11 @@ Current facts:
 - Full-scale progress is `complete` in `experiments/results/full_scale/progress.json`.
 - Final full-scale artifacts include main, aliasing, estimator, action/damage, horizon/budget, reset-carryover, spatial-memory, and ablation trial/summary CSVs.
 - The final manuscript was rebuilt with `pdflatex`, `bibtex`, `pdflatex`, `pdflatex`.
-- Built PDF: `paper/main.pdf` (25 pages, 402,306 bytes at latest local build check).
+- Added explicit VLA-style hyperref policy to `paper/main.tex`: green citation/URL boxes, red internal-reference boxes, and one-point PDF borders.
+- Copied final verified PDF to `C:/Users/wangz/Downloads/10.pdf` (25 pages, 402,304 bytes, SHA256 `4725EDD0D207DA11826D5417E9019E81192B06A9B9A344D31B2C36E7E60C1E95`).
+- Final link inventory: 58 annotations on pages `[(2, 49), (4, 2), (5, 4), (7, 3)]`; colors green = 49, red = 9, cyan = 0; all borders `(0, 0, 1)`.
+- Rendered and visually inspected pages 2, 4, 5, and 7; highlighted boxes are crisp and aligned.
+- Local `paper/main.pdf` removed after canonical copy.
 - Public GitHub repo exists:
   - `https://github.com/Jason-Wang313/10_deformable_object_memory_control`
 
@@ -39,7 +43,4 @@ Failures and recovery:
 - Long equation and artifact-table overfull warnings were fixed by splitting the equation and shortening table labels.
 
 Remaining finalization steps:
-- Copy the verified final PDF to `C:/Users/wangz/Downloads/10.pdf`.
-- Verify Downloads PDF page count and file size.
-- Remove local `paper/main.pdf` after the Downloads copy is verified.
-- Commit, push, and verify `HEAD == @{u}` with clean status.
+- Commit, push, and verify `HEAD == @{u}` with clean status before starting Paper 9.

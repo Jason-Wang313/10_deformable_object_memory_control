@@ -26,3 +26,9 @@ Decision: final full-scale current-paper version
 - No learned vision/tactile/force memory estimator.
 - No trained recurrent-policy benchmark comparison.
 - Damage metric is only a proxy.
+
+## Artifact Hardening Note
+
+The 2026-06-21 export explicitly matches the visible VLA-v4 boxed-link convention:
+green citation/URL boxes, red internal-reference boxes, one-point borders, and no
+cyan link boxes in the audited final PDF.
